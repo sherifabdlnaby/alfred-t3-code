@@ -18,16 +18,30 @@ OPUS = {"instanceId": "claudeAgent", "model": "claude-opus-5-5"}
 FABLE = {"instanceId": "claudeAgent", "model": "claude-fable-5-2"}
 SONNET = {"instanceId": "claudeAgent", "model": "claude-sonnet-5-5"}
 
-# The project icons: a white glyph on a coloured tile, drawn in a 128x128 box.
-BAG = ('<path d="M36 52h56l-5 46H41z" fill="#fff"/>'
-       '<path d="M50 52v-6a14 14 0 0 1 28 0v6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>')
-CARD = '<rect x="26" y="38" width="76" height="52" rx="9" fill="#fff"/><rect x="26" y="50" width="76" height="10" fill="#1F5FAD"/>'
-PHONE = ('<rect x="44" y="24" width="40" height="80" rx="10" fill="none" stroke="#fff" stroke-width="7"/>'
-         '<circle cx="64" cy="91" r="4.5" fill="#fff"/>')
-BARS = ('<rect x="30" y="68" width="16" height="30" rx="4" fill="#fff"/><rect x="56" y="48" width="16" height="50" rx="4" fill="#fff"/>'
-        '<rect x="82" y="30" width="16" height="68" rx="4" fill="#fff"/>')
-TILE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
-        '<rect width="128" height="128" rx="28" fill="{colour}"/>{glyph}</svg>')
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">{}</svg>'
+# Project icons in the styles real favicons come in: a monogram, a badge, an app icon and a bare diagram.
+STOREFRONT = SVG.format(
+    '<circle cx="64" cy="64" r="60" fill="#111"/>'
+    '<path d="M38 94 64 34 90 94" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="64" cy="78" r="8" fill="#FF6B35"/>'
+)
+PAYMENTS = SVG.format(
+    '<polygon points="64,8 113,36 113,92 64,120 15,92 15,36" fill="#E7F8F0" stroke="#0E9F6E" stroke-width="8" stroke-linejoin="round"/>'
+    '<path d="M50 44c-8 0-10 5-10 10v4c0 4-2 6-6 6 4 0 6 2 6 6v4c0 5 2 10 10 10M78 44c8 0 10 5 10 10v4c0 4 2 6 6 6-4 0-6 2-6 6v4c0 5-2 10-10 10"'
+    ' fill="none" stroke="#0E9F6E" stroke-width="7" stroke-linecap="round"/>'
+    '<circle cx="64" cy="64" r="7" fill="#0E9F6E"/>'
+)
+IOS_APP = SVG.format(
+    '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5AC8FA"/>'
+    '<stop offset="1" stop-color="#5856D6"/></linearGradient></defs>'
+    '<rect width="128" height="128" rx="28" fill="url(#sky)"/>'
+    '<path d="M26 64 102 30 84 100 64 78Z" fill="#fff"/><path d="M64 78 102 30 54 70Z" fill="#DCDBFF"/>'
+)
+DATA_PIPELINE = SVG.format(
+    '<path d="M26 34 64 64M26 94 64 64M64 64h40" stroke="#94A3B8" stroke-width="7" stroke-linecap="round"/>'
+    '<circle cx="26" cy="34" r="15" fill="#F59E0B"/><circle cx="26" cy="94" r="15" fill="#10B981"/>'
+    '<circle cx="64" cy="64" r="18" fill="#6366F1"/><circle cx="104" cy="64" r="15" fill="#EF4444"/>'
+)
 # The logo of github.com/sherifabdlnaby/skills.
 SHERIFF_STAR = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="240" height="240">'
@@ -44,11 +58,11 @@ SHERIFF_STAR = (
 
 # Minutes ago, so "last project" and the thread order are fixed: storefront is the most recent project.
 PROJECTS = [
-    {"id": "p-store", "title": "acme-storefront", "minutes": 2, "logo": TILE.format(colour="#FF6B35", glyph=BAG)},
-    {"id": "p-pay", "title": "payments-api", "minutes": 30, "logo": TILE.format(colour="#2E86DE", glyph=CARD)},
-    {"id": "p-ios", "title": "ios-app", "minutes": 300, "logo": TILE.format(colour="#10AC84", glyph=PHONE)},
+    {"id": "p-store", "title": "acme-storefront", "minutes": 2, "logo": STOREFRONT},
+    {"id": "p-pay", "title": "payments-api", "minutes": 30, "logo": PAYMENTS},
+    {"id": "p-ios", "title": "ios-app", "minutes": 300, "logo": IOS_APP},
     {"id": "p-skills", "title": "skills", "minutes": 420, "logo": SHERIFF_STAR},
-    {"id": "p-data", "title": "data-pipeline", "minutes": 720, "logo": TILE.format(colour="#8E44AD", glyph=BARS)},
+    {"id": "p-data", "title": "data-pipeline", "minutes": 720, "logo": DATA_PIPELINE},
 ]
 THREADS = [
     ("t-checkout", "p-store", "Fix flaky checkout test", "running", False, False, 2, OPUS),
