@@ -173,9 +173,7 @@
                 "args": [
                   "changed",
                   "{var:nav}",
-                  "{value:projects.selected.ref.text}",
-                  "{var:picked}",
-                  "{value:list.selected.ref.text}"
+                  "{value:projects.selected.ref.text}"
                 ],
                 "async": true
               }

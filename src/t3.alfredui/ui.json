@@ -40,7 +40,6 @@
   "variables": {
     "selected": "",
     "target": "",
-    "picked": "",
     "nav": "list"
   },
   "pulse": {
@@ -157,16 +156,51 @@
         {
           "shortcut": "→",
           "action": {
-            "type": "script",
-            "src": "./scripts/projects.js",
-            "args": [
-              "enter",
-              "{var:nav}",
-              "",
-              "",
-              "{value:list.selected.ref.text}"
-            ]
+            "type": "json",
+            "variables": {
+              "nav": "projects"
+            },
+            "src": {
+              "update": {
+                "ids": {
+                  "keys": {
+                    "text": "↩ Start   ⌘↩ Start and open   ⇧⌘↩ Worktree   ← Threads"
+                  }
+                }
+              },
+              "functions": {
+                "ids": {
+                  "projects": "selectfirst"
+                }
+              }
+            }
           }
+        },
+        {
+          "shortcut": "←",
+          "action": [
+            {
+              "type": "json",
+              "variables": {
+                "nav": "list"
+              },
+              "src": {
+                "functions": {
+                  "ids": {
+                    "projects": "selectnone"
+                  }
+                }
+              }
+            },
+            {
+              "type": "script",
+              "src": "./scripts/selected.js",
+              "args": [
+                "{value:list.selected.ref.text}",
+                "{var:nav}"
+              ]
+            }
+          ]
         }
       ],
       "components": [

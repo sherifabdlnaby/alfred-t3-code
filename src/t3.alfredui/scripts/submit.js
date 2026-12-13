@@ -69,7 +69,7 @@ function run(argv) {
   try {
     app.doShellScript(`${shellQuote(`${root}/data.js`)} >/dev/null`);
     const refreshed = JSON.parse(app.doShellScript(`${shellQuote(`${root}/t3.alfredui/scripts/list.js`)} ${shellQuote(refJson)}`));
-    refreshed.variables = { query: "", nav: "list", picked: "" };
+    refreshed.variables = { query: "", nav: "list" };
     refreshed.update.ids.notice = { text: done };
     refreshed.functions = { ids: { projects: "selectnone" } };
     return JSON.stringify(refreshed);

@@ -56,27 +56,13 @@ class Projects(DemoCase):
         self.assertEqual([r["title.text"] for r in projects["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
         self.assertEqual(projects["select"], "")
 
-    def test_right_arrow_moves_to_the_projects_and_back(self):
-        entered = self.window("projects.js", "enter", "list")
-        self.assertEqual(entered["variables"]["nav"], "projects")
-        self.assertEqual(entered["functions"]["ids"]["projects"], "selectfirst")
+    def test_a_project_is_the_target_only_while_the_arrows_are_in_its_list(self):
+        ios = self.project_refs()["ios-app"]
+        self.assertEqual(self.window("projects.js", "changed", "projects", ios)["variables"]["target"], ios)
+        self.assertEqual(self.window("projects.js", "changed", "list", ios), {})
+
+    def test_the_thread_list_leaves_the_target_alone_while_the_arrows_are_in_the_projects(self):
         self.assertEqual(self.window("selected.js", json.dumps({"kind": "thread", "thread": "t-crash"}), "projects"), {})
-        new = json.dumps({"uid": "new:p-store", "kind": "new"})
-        back = self.window("projects.js", "enter", "projects", "", "", new)
-        self.assertEqual(back["variables"], {"nav": "list", "target": new, "picked": ""})
-        self.assertEqual(back["functions"]["ids"]["projects"], "selectnone")
-
-    def test_picking_a_project_makes_it_the_target(self):
-        refs = self.project_refs()
-        actions = self.window("projects.js", "changed", "projects", refs["ios-app"], refs["payments-api"])
-        self.assertEqual(actions["variables"]["target"], refs["ios-app"])
-
-    def test_up_on_the_first_project_goes_back(self):
-        refs = self.project_refs()
-        back = self.window("projects.js", "changed", "projects", refs["No project"], refs["acme-storefront"], "")
-        self.assertEqual(back["variables"]["nav"], "list")
-        down = self.window("projects.js", "changed", "projects", refs["acme-storefront"], refs["No project"], "")
-        self.assertEqual(down["variables"]["target"], refs["acme-storefront"])
 
     def test_enter_on_a_picked_project_starts_a_thread_there(self):
         update = ids(self.window("submit.js", "fix the build", self.project_refs()["ios-app"], "send"))
