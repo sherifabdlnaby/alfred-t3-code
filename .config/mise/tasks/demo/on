@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Point the installed workflow at made-up demo data (tests/demo.py), for recordings. Undo: mise run demo:off"
+set -euo pipefail
+cache="$HOME/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread"
+[[ -f build/prefs-backup.plist ]] || cp src/prefs.plist build/prefs-backup.plist
+rm -rf build/demo
+python tests/demo.py build/demo >/dev/null
+plutil -replace T3CODE_HOME -string "$PWD/build/demo/t3-home" src/prefs.plist
+plutil -replace T3_BIN -string "$PWD/build/demo/bin/t3" src/prefs.plist
+plutil -replace repo_roots -string "$PWD/build/demo/code" src/prefs.plist
+rm -f "$cache/snapshot.json"
+echo "Alfred now shows the demo. Undo with: mise run demo:off"

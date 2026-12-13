@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Times each step on the demo (tests/demo.py, stable numbers) and, when t3 is installed, on your real T3 Code.
+# The real runs use a temporary cache, never Alfred's. Results: build/bench-*.md.
+set -euo pipefail
+
+src="$PWD/src"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p build
+
+run() { # name, then hyperfine args
+  local name=$1; shift
+  hyperfine --shell=default --style basic --warmup 3 --runs 20 --export-markdown "build/bench-$name.md" "$@"
+}
+
+# ── demo ──
+eval "$(python tests/demo.py "$work/demo")"
+snapshot="$alfred_workflow_cache/snapshot.json"
+(cd "$src" && ./data.js refresh)
+run demo \
+  -n "t3 keyword, cached" --prepare "touch '$snapshot'" "cd '$src' && ./t3.js 'fix the build'" \
+  -n "t3 keyword, cached, @picker" --prepare "touch '$snapshot'" "cd '$src' && ./t3.js 'fix @pay'" \
+  -n "t3 keyword, no cache (builds it)" --prepare "rm -f '$snapshot'" "cd '$src' && ./t3.js 'fix the build'" \
+  -n "window list, cached" --prepare "touch '$snapshot'" "'$src/t3.alfredui/scripts/list.js' '' ''" \
+  -n "snapshot rebuild (data.js)" --prepare true "'$src/data.js' refresh"
+
+# ── your real T3 Code ──
+if [[ -x "$HOME/.local/bin/t3" ]]; then
+  unset DEMO_DIR T3CODE_HOME T3_BIN repo_roots
+  export alfred_workflow_cache="$work/real-cache"
+  snapshot="$alfred_workflow_cache/snapshot.json"
+  (cd "$src" && ./data.js refresh)
+  run real \
+    -n "t3 keyword, cached" --prepare "touch '$snapshot'" "cd '$src' && ./t3.js 'fix the build'" \
+    -n "t3 keyword, no cache (builds it)" --prepare "rm -f '$snapshot'" "cd '$src' && ./t3.js 'fix the build'" \
+    -n "window list, cached" --prepare "touch '$snapshot'" "'$src/t3.alfredui/scripts/list.js' '' ''" \
+    -n "snapshot rebuild (data.js)" --prepare true "'$src/data.js' refresh"
+fi
+
+cat build/bench-*.md

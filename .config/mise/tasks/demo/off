@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Point the installed workflow back at your real T3 Code after demo:on"
+set -euo pipefail
+cache="$HOME/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread"
+[[ -f build/prefs-backup.plist ]] || { echo "Demo is not on."; exit 0; }
+mv build/prefs-backup.plist src/prefs.plist
+rm -f "$cache/snapshot.json"
+echo "Alfred shows your real T3 Code again."
