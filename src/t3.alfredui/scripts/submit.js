@@ -1,11 +1,10 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: acts on the composer text ($1, read with parseMessage) and the selected row ($2, its ref) through
 // the workflow's run.sh. A "?" message waits and shows the reply in the preview.
-// $3 is the mode: send (↩), worktree (⌘↩), open (⌥↩) or openthread (⌘O). $4 is the project New thread uses.
-// ↩ on a row of the project list picks that project for New thread and keeps the message.
+// $3 is the mode: send (↩), worktree (⌘↩), open (⌥↩) or openthread (⌘O).
 
 function run(argv) {
-  const [composer, refJson, mode, newProject] = argv;
+  const [composer, refJson, mode] = argv;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const root = workflowDir();
@@ -20,14 +19,6 @@ function run(argv) {
     ref = JSON.parse(refJson);
   } catch (e) {
     return notice("Pick a project or a thread first.", composer);
-  }
-
-  const list = (args) => JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${args.map(quote).join(" ")}`));
-  if (ref.kind === "pick") {
-    const picked = list([JSON.stringify({ uid: `new:${ref.uid.split(":")[1]}` }), composer, "", ref.project]);
-    picked.update.ids.composer = { text: composer };
-    picked.update.ids.notice = { text: `New thread goes to ${ref.title}.` };
-    return JSON.stringify(picked);
   }
 
   let env;
@@ -66,7 +57,7 @@ function run(argv) {
 
   const done = env.action === "start" ? `Started a thread in ${ref.title}.` : `Sent to ${ref.title}.`;
   app.doShellScript(`${quote(`${root}/data.js`)} refresh`);
-  const refreshed = list([refJson, "", "", newProject || ""]);
+  const refreshed = JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${quote(refJson)}`));
   refreshed.update.ids.composer = { text: "" };
   refreshed.variables.query = "";
   refreshed.update.ids.notice = { text: msg.ask ? `Answer from ${ref.title}:` : done };

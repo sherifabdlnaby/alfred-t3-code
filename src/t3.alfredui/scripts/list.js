@@ -1,7 +1,7 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: fills the list and the footer counts. $1 is the selected row's ref, kept selected. $2 is the composer
-// text ("@name" filters the list). $3 and $4 are the window's mode ("" for threads, "projects" for the project
-// list) and the project New thread uses. $5 "init" (window opens) or "tab" (switch mode).
+// text ("@name" filters the list). $3 is the window's view: "" (New thread and threads), "projects" (projects, then
+// threads) or "project:<root>" (one project's threads). $4 "tab" moves between the views.
 
 ObjC.import("stdlib");
 
@@ -19,7 +19,7 @@ const STYLES = {
 };
 
 function run(argv) {
-  const [selected = "", composer = "", currentMode = "", newProjectRoot = "", event = ""] = argv;
+  const [selected = "", composer = "", currentMode = "", event = ""] = argv;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const home = $.getenv("HOME");
@@ -30,8 +30,7 @@ function run(argv) {
   if (!setting("repo_search", true)) data.folders = [];
   const { projects, threads } = data;
   const icons = Object.fromEntries(projects.map((p) => [p.projectId, p.icon]));
-  const newProject = projects.find((p) => p.root === newProjectRoot) || lastProject(projects);
-  const mode = event === "tab" ? (currentMode === "projects" ? "" : "projects") : currentMode;
+  const mode = event === "tab" ? nextMode(currentMode, selected) : currentMode;
   const { name } = parseMessage(composer, data.models);
 
   const row = (uid, icon, title, subtitle, style, ref) => ({
@@ -73,9 +72,17 @@ function run(argv) {
 
   let rows;
   let select = selectedUid(selected);
-  if (mode === "projects") {
-    rows = projects.map((p) => projectRow(p, "pick", label(p), where(p), STYLES.project));
-    if (event === "tab") select = `pick:${newProject.projectId}`;
+  const projectOf = (view) => projects.find((p) => view.startsWith("project:") && p.root === view.slice("project:".length));
+  const opened = projectOf(mode);
+  if (opened) {
+    rows = [
+      projectRow(opened, "project", `New thread in ${label(opened)}`, where(opened), STYLES.new),
+      ...threads.filter((t) => t.projectId === opened.projectId).map(threadRow),
+    ];
+    if (event === "tab") select = `project:${opened.projectId}`;
+  } else if (mode === "projects") {
+    rows = [...projects.map((p) => projectRow(p, "project", label(p), `${where(p)} · ⇥ its threads`, STYLES.project)), ...threads.slice(0, THREADS).map(threadRow)];
+    if (event === "tab") select = `project:${(projectOf(currentMode) || projects[0]).projectId}`;
   } else if (name !== null) {
     rows = matchName(data, name).map(({ type, item }) => {
       if (type === "folder") return folderRow(item);
@@ -83,22 +90,16 @@ function run(argv) {
       return projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), STYLES.new);
     });
   } else {
-    rows = [
-      projectRow(newProject, "new", "New thread", `In ${label(newProject)} · ⇥ to change`, STYLES.new),
-      ...threads.slice(0, THREADS).map(threadRow),
-    ];
-    if (event === "tab") select = `new:${newProject.projectId}`;
+    const last = lastProject(projects);
+    rows = [projectRow(last, "new", "New thread", `In ${label(last)} · ⇥ other projects`, STYLES.new), ...threads.slice(0, THREADS).map(threadRow)];
   }
 
   const count = (key) => threads.filter((t) => t.statusKey === key).length;
   const waiting = count("waiting");
   const running = count("running");
-  const notice =
-    mode === "projects"
-      ? "Pick the project for New thread · ↩ pick · ⇥ back"
-      : [running && `${running} running`, waiting && `${waiting} need${waiting === 1 ? "s" : ""} you`].filter(Boolean).join("  ·  ");
+  const notice = [running && `${running} running`, waiting && `${waiting} need${waiting === 1 ? "s" : ""} you`].filter(Boolean).join("  ·  ");
   return JSON.stringify({
-    variables: { mode, newProject: newProject.root },
+    variables: { mode },
     update: {
       ids: {
         list: { data: { type: "basic", src: rows, select } },
@@ -106,6 +107,18 @@ function run(argv) {
       },
     },
   });
+}
+
+// ⇥ from the default view opens the projects; on a project, its threads; from a project's threads, back to the
+// projects; on anything else in the projects view, back to the default view.
+function nextMode(mode, selected) {
+  if (mode === "") return "projects";
+  if (mode.startsWith("project:")) return "projects";
+  try {
+    const ref = JSON.parse(selected);
+    if (ref.kind === "project") return `project:${ref.project}`;
+  } catch (e) {}
+  return "";
 }
 
 function selectedUid(ref) {

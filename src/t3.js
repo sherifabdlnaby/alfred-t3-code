@@ -1,7 +1,8 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred Script Filter for T3 Code. The typed text is a message (see parseMessage in shared.js); a project row
 // starts a new thread with it, a thread row sends it to that thread. "@<name>" lists every matching project,
-// thread and repo (the project picker; Tab on "New thread" opens it). "<key> <title> ▸ <text>" is one thread's view.
+// thread and repo. A bare "@" (Tab on "New thread") lists the projects, then the threads; Tab on a project lists
+// its threads. "<key> <title> ▸ <text>" is one thread's view.
 
 ObjC.import("stdlib");
 
@@ -70,7 +71,7 @@ function projectRow(p, msg, models, isDefault = false) {
     variables: { action: "start", project: p.root, project_title: p.title, ...run, ...extra },
   });
   const verb = isDefault ? `Start in ${name}` : "New thread here";
-  const empty = isDefault ? `In ${name} · Tab: pick another project` : "New thread here";
+  const empty = isDefault ? `In ${name} · Tab: other projects` : "New thread here";
   return {
     title: isDefault ? "New thread" : name,
     icon: { path: p.icon },
