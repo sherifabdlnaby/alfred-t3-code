@@ -44,6 +44,28 @@ MESSAGES = [
     ("t-checkout", "The test waits for a fixed 2s timeout. I replaced it with a wait for the order event."),
     ("t-refunds", "Refunds over the order total now fail with a clear error."),
 ]
+# What "t3 thread show" returns for each thread; a thread not listed gets the checkout conversation.
+CONVERSATIONS = {
+    "t-checkout": [
+        ("user", "Checkout is flaky again."),
+        ("assistant", "I'll look at the CI logs."),
+        ("user", "Why does checkout fail on CI?"),
+        ("assistant", "The test waits for a **fixed 2s timeout**. I replaced it with a wait for the order event."),
+    ],
+    "t-refunds": [
+        ("user", "Add partial refunds to the refunds endpoint."),
+        ("assistant", "Done. `POST /refunds` takes an `amount`. Refunds over the order total now fail with a clear error."),
+        ("assistant", "Should a partial refund also restock the items? **I need your answer before I continue.**"),
+    ],
+    "t-crash": [
+        ("user", "The app crashes on launch on iOS 27."),
+        ("assistant", "The crash is in `AppDelegate`: a force unwrap of the old keychain API. The build failed after my fix; see the log."),
+    ],
+    "t-copy": [
+        ("user", "Rewrite the pricing page copy. Shorter, plain words."),
+        ("assistant", "I cut the page from 410 to 180 words and replaced the feature grid with three plans."),
+    ],
+}
 LOGO = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
     '<rect width="128" height="128" rx="28" fill="{colour}"/>'
@@ -68,12 +90,9 @@ if fail:
     print(fail, file=sys.stderr)
     sys.exit(1)
 if args[:2] == ["thread", "show"]:
-    print(json.dumps({"thread": {}, "messages": [
-        {"role": "user", "text": "Checkout is flaky again."},
-        {"role": "assistant", "text": "I'll look at the CI logs."},
-        {"role": "user", "text": "Why does checkout fail on CI?"},
-        {"role": "assistant", "text": "The test waits for a **fixed 2s timeout**. I replaced it with a wait for the order event."},
-    ], "error": None}))
+    conversations = json.loads((demo / "conversations.json").read_text())
+    messages = conversations.get(args[-1], conversations["t-checkout"])
+    print(json.dumps({"thread": {}, "messages": [{"role": r, "text": t} for r, t in messages], "error": None}))
 elif args[:2] in (["thread", "start"], ["thread", "send"]):
     print(json.dumps({"threadId": "demo:new-thread", "runId": "run:demo"}))
 '''
@@ -141,6 +160,7 @@ def make_demo(root):
             "pullRequests": PULL_REQUESTS.get(tid, []),
         })
     (root / "threads.json").write_text(json.dumps(threads))
+    (root / "conversations.json").write_text(json.dumps(CONVERSATIONS))
 
     (home / "userdata" / "settings.json").write_text(json.dumps({
         "defaultModelSelection": OPUS,

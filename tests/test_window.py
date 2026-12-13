@@ -129,7 +129,7 @@ class Side(DemoCase):
 
     def test_a_thread_shows_its_saved_messages_and_updates_them_in_the_background(self):
         self.build_snapshot()
-        thread = json.loads(self.snapshot.read_text())["threads"][0]
+        thread = next(t for t in json.loads(self.snapshot.read_text())["threads"] if t["threadId"] == "t-checkout")
         ref = json.loads(self.refs()[thread["title"]])
         loads = self.preview_loads()
         self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}), "list")

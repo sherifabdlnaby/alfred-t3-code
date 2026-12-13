@@ -195,7 +195,9 @@ Add `@name` to find any project, thread or repo, start with `?` to search what t
 
 Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window instead: a message box, your threads, and on the right the selected thread's details and latest messages, or your projects. The window's footer shows its keys.
 
-**Configure Workflow** also sets the keyword, the folders to search for repos, and turns off threads, repo search or notifications.</string>
+**Configure Workflow** also sets the keyword, the folders to search for repos, and turns off threads, repo search or notifications.
+
+The workflow works with T3 Code on this Mac only, not with remote environments.</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1B2C3D4-0001-4000-8000-000000000001</key>

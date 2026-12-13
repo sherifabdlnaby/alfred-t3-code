@@ -78,7 +78,7 @@ class Picker(DemoCase):
         self.assertEqual(view[0]["title"], "Send to Add partial refunds")
         self.assertEqual(view[0]["arg"], "fix it")
         self.assertEqual(view[0]["variables"]["model"], "claude-sonnet-5-5")
-        self.assertIn("order event", view[1]["text"]["largetype"])
+        self.assertIn("restock", view[1]["text"]["largetype"])
 
     def test_the_thread_view_survives_a_rename(self):
         row = next(r for r in self.rows("") if r["title"] == "Crash on launch in iOS 27")
