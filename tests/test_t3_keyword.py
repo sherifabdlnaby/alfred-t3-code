@@ -104,6 +104,15 @@ class Cache(DemoCase):
         self.snapshot.write_text(json.dumps({"projects": [], "threads": []}))
         self.assertEqual(self.rows("hi")[0]["variables"]["project"], self.roots["acme-storefront"])
 
+    def test_large_thread_lists_from_many_projects_all_arrive(self):
+        threads = json.loads((self.demo / "threads.json").read_text())
+        for root, listed in threads.items():
+            threads[root] = [{**listed[0], "threadId": f"{root}-{n}", "title": "x" * 200} for n in range(300)]
+        (self.demo / "threads.json").write_text(json.dumps(threads))
+        for _ in range(3):
+            self.build_snapshot()
+            self.assertEqual(len(json.loads(self.snapshot.read_text())["threads"]), 300 * len(threads))
+
     def test_works_without_t3_settings(self):
         (self.demo / "t3-home" / "userdata" / "settings.json").unlink()
         self.assertEqual(self.rows("hi")[0]["title"], "New thread")
