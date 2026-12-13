@@ -17,9 +17,9 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 | `↩` | Start a thread with the message | Send the message |
 | `⌘↩` | Start it in a new git worktree | Open the thread in T3 Code |
 | `⌥↩` | Start it and open it | Send and open the thread |
-| `⇥` | Pick another project | |
+| `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
-`t3ui` opens a window with the same list, the selected thread's messages, and a message box. `⌘[` and `⌘]` change the project for a new thread.
+`t3ui` opens a window with the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
 
 You can add these to a message:
 

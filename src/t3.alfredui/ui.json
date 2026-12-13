@@ -39,16 +39,14 @@
   },
   "variables": {
     "selected": "",
-    "mode": "",
-    "newProject": ""
+    "mode": ""
   },
   "pulse": {
     "src": "./scripts/list.js",
     "args": [
       "{var:selected}",
       "{var:query}",
-      "{var:mode}",
-      "{var:newProject}"
+      "{var:mode}"
     ],
     "now": false,
     "interval": 2
@@ -90,7 +88,6 @@
               "{var:selected}",
               "{value:composer.text}",
               "{var:mode}",
-              "{var:newProject}",
               "tab"
             ]
           }
@@ -123,8 +120,7 @@
               "args": [
                 "{var:message}",
                 "{var:target}",
-                "worktree",
-                "{var:newProject}"
+                "worktree"
               ],
               "async": true
             }
@@ -158,8 +154,7 @@
               "args": [
                 "{var:message}",
                 "{var:target}",
-                "open",
-                "{var:newProject}"
+                "open"
               ],
               "async": true
             }
@@ -173,8 +168,7 @@
             "args": [
               "",
               "{value:list.selected.ref.text}",
-              "openthread",
-              "{var:newProject}"
+              "openthread"
             ]
           }
         }
@@ -184,7 +178,8 @@
         "{file:components/list.json}",
         "{file:components/preview.json}",
         "{file:components/footer.json}"
-      ]
+      ],
+      "background": "windowBackgroundColor"
     }
   }
 }

@@ -10,7 +10,7 @@
       "id": "composer",
       "type": "textfield",
       "text": "{var:query}",
-      "placeholder": "Message…   ⇥ project   @name find   ?question wait",
+      "placeholder": "Message…   ⇥ projects",
       "font": {
         "size": 24,
         "weight": "light"
@@ -48,8 +48,7 @@
               "args": [
                 "{var:message}",
                 "{var:target}",
-                "send",
-                "{var:newProject}"
+                "send"
               ],
               "async": true
             }
@@ -63,8 +62,7 @@
             "args": [
               "{var:selected}",
               "{value:composer.text}",
-              "{var:mode}",
-              "{var:newProject}"
+              "{var:mode}"
             ],
             "variables": {
               "query": "{value:composer.text}"

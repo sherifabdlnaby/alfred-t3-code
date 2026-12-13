@@ -22,7 +22,7 @@
       },
       "type": "view",
       "layout": "border",
-      "padding": 16,
+      "padding": 20,
       "spacing": 10,
       "components": [
         {
@@ -40,7 +40,7 @@
               "text": "",
               "linebreak": "wordwrap",
               "font": {
-                "size": 17,
+                "size": 18,
                 "weight": "semibold"
               }
             },
@@ -50,8 +50,7 @@
               "text": "",
               "colour": "secondaryLabelColor",
               "font": {
-                "size": "small",
-                "weight": "medium"
+                "size": 13
               }
             }
           ]

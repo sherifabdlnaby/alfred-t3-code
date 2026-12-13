@@ -34,9 +34,14 @@ class DefaultRows(DemoCase):
 
 
 class Picker(DemoCase):
-    def test_lists_projects_by_recent_use_then_no_project_then_new_repos(self):
-        titles = [r["title"] for r in self.rows("fix it @")][:6]
-        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "kubernetes-charts", "design-system"])
+    def test_lists_projects_by_recent_use_then_recent_threads(self):
+        titles = [r["title"] for r in self.rows("fix it @")][:5]
+        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "Fix flaky checkout test"])
+
+    def test_tab_on_a_project_lists_its_threads(self):
+        row = next(r for r in self.rows("fix it @") if r["title"] == "payments-api")
+        titles = [r["title"] for r in self.rows(row["autocomplete"])]
+        self.assertEqual(titles, ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
 
     def test_a_repo_not_in_t3_is_added_when_picked(self):
         row = next(r for r in self.rows("deploy @kube") if r["title"] == "kubernetes-charts")

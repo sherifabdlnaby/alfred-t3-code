@@ -135,7 +135,7 @@ function matchName({ projects, folders, threads }, name) {
   const has = (...fields) => fields.some((f) => bare(f).includes(bare(name)));
   const matched = projects.filter((p) => has(p.title, p.folder));
   const repos = folders.filter((f) => has(f.folder)).map((item) => ({ type: "folder", item }));
-  if (!name) return [...matched.map((item) => ({ type: "project", item })), ...repos];
+  if (!name) return [...matched.map((item) => ({ type: "project", item })), ...threads.map((item) => ({ type: "thread", item }))];
 
   const ids = new Set(matched.map((p) => p.projectId));
   return [
