@@ -36,6 +36,8 @@ class DemoCase(unittest.TestCase):
             except (ProcessLookupError, PermissionError):  # PermissionError: the group id now belongs to another user
                 break
             time.sleep(0.05)
+        else:
+            raise AssertionError(f"{cmd[0]} left background jobs running for 30 s")
         return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
 
     def t3(self, query, **env):

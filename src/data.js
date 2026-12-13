@@ -3,8 +3,6 @@
 // without printing, then saves the previews of the top threads; "preview <threadId> <updatedAt>" saves one preview.
 // Projects come from T3 Code's state database because the t3 CLI has no command that lists projects.
 
-ObjC.import("stdlib");
-
 const app = Application.currentApplication();
 app.includeStandardAdditions = true;
 
@@ -58,7 +56,7 @@ function savePreviews(threads) {
 // The t3 CLI does not report a thread's effort; T3 Code's state database has it for threads that set one.
 function threadEfforts() {
   const sql = "select thread_id, model_selection_json from projection_threads where model_selection_json like '%options%'";
-  const rows = JSON.parse(app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]");
+  const rows = queryState(sql);
   const ids = effortOptionIds();
   return Object.fromEntries(
     rows.map((r) => [r.thread_id, (JSON.parse(r.model_selection_json).options || []).find((o) => ids.includes(o.id))?.value]).filter(([, v]) => v),
@@ -69,9 +67,7 @@ function load(cache) {
   const sql =
     "select project_id, title, workspace_root, updated_at, default_model_selection_json from projection_projects " +
     "where deleted_at is null and archived_at is null";
-  const rows = JSON.parse(
-    app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]",
-  );
+  const rows = queryState(sql);
 
   const titles = Object.fromEntries(rows.map((p) => [p.project_id, p.title]));
   const efforts = threadEfforts();
@@ -88,7 +84,6 @@ function load(cache) {
     .map((t) => ({
       threadId: t.threadId,
       title: t.title,
-      link: t.link,
       projectId: t.projectId,
       projectTitle: titles[t.projectId],
       modelSelection: { instanceId: t.providerInstanceId, model: t.model },
@@ -98,7 +93,7 @@ function load(cache) {
       updatedAt: t.updatedAt,
       pullRequest: pullRequestOf(t),
     }))
-    .sort((a, b) => waits(b) - waits(a) || a.settled - b.settled || b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) => (b.statusKey === "waiting") - (a.statusKey === "waiting") || a.settled - b.settled || b.updatedAt.localeCompare(a.updatedAt));
 
   const lastActive = (p) =>
     threads.filter((t) => t.projectId === p.project_id).reduce((last, t) => (t.updatedAt > last ? t.updatedAt : last), p.updated_at);
@@ -175,8 +170,6 @@ function projectIcon(project, cache) {
   );
   return png;
 }
-
-const waits = (t) => t.statusKey === "waiting";
 
 function pullRequestOf(t) {
   const prs = t.pullRequests || [];

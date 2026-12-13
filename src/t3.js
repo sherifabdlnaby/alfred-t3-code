@@ -1,21 +1,20 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred Script Filter for T3 Code.
 
-ObjC.import("stdlib");
-
 const app = Application.currentApplication();
 app.includeStandardAdditions = true;
 const root = $.NSFileManager.defaultManager.currentDirectoryPath.js;
 eval($.NSString.stringWithContentsOfFileEncodingError(`${root}/shared.js`, $.NSUTF8StringEncoding, null).js);
 const SEPARATOR = " ▸ ";
 const MATCHES = 30;
+const WINDOW_REOPEN_GUARD_SECONDS = 2;
 
 function run(argv) {
   const query = (argv[0] || "").trim();
   if (setting("mode", "bar") === "window") {
     // The trigger closes a window that is open, so the keystrokes typed before Alfred's bar closes must not repeat it.
     const opened = `${cacheDir()}/window-opened`;
-    if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > 2) {
+    if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > WINDOW_REOPEN_GUARD_SECONDS) {
       app.doShellScript(`mkdir -p ${shellQuote(cacheDir())}; touch ${shellQuote(opened)}; (action=window ./run.sh ${shellQuote(query)} >/dev/null 2>&1 &)`);
     }
     return output([{ title: "Opening the T3 Code window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
@@ -90,7 +89,7 @@ function describe(verb, msg, label) {
 
 function projectRow(p, msg, models, isDefault = false) {
   const valid = msg.text.length > 0;
-  const name = p.scratch ? "No project" : p.title;
+  const name = projectLabel(p);
   const { run, label } = runFor(msg, p.modelSelection || models.default, models);
   const row = (verb, empty, extra) => ({
     subtitle: valid ? describe(verb, msg, label) : empty,
@@ -116,7 +115,7 @@ function folderRow(f, msg, models) {
   const valid = msg.text.length > 0;
   const { run, label } = runFor(msg, models.default, models);
   const row = (verb, extra) => ({
-    subtitle: valid ? describe(verb, msg, label) : `New project: add ${f.root.replace($.getenv("HOME"), "~")} to T3 Code`,
+    subtitle: valid ? describe(verb, msg, label) : `New project: add ${displayPath(f.root)} to T3 Code`,
     arg: msg.text,
     valid,
     variables: { action: "start", project: f.root, project_title: f.folder, new_project: "1", ...run, ...extra },
@@ -182,12 +181,16 @@ function latestReply(thread) {
   }
 }
 
+function pullRequestLabel(t) {
+  return t.pullRequest ? `PR #${t.pullRequest.number} ${t.pullRequest.state}` : "";
+}
+
 function openRow(t) {
   return { subtitle: "Open the thread in T3 Code", arg: "", valid: true, variables: { ...sendVars(t), action: "open" } };
 }
 
 function sendVars(t) {
-  return { action: "send", thread: t.threadId, thread_title: t.title, link: t.link };
+  return { action: "send", thread: t.threadId, thread_title: t.title };
 }
 
 const key = (t) => t.threadId.slice(-12);

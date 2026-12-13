@@ -1,13 +1,8 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: fills the list.
 
-ObjC.import("stdlib");
-
 function run(argv) {
   const [selected = "", composer = ""] = argv;
-  const app = Application.currentApplication();
-  app.includeStandardAdditions = true;
-  const home = $.getenv("HOME");
   const root = workflowDir();
   eval($.NSString.stringWithContentsOfFileEncodingError(`${root}/shared.js`, $.NSUTF8StringEncoding, null).js);
   let data;
@@ -34,14 +29,13 @@ function run(argv) {
     "prIcon.hidden": true,
     "ref.text": JSON.stringify({ uid, ...ref }),
   });
-  const label = (p) => (p.scratch ? "No project" : p.title);
-  const where = (p) => (p.scratch ? "No project" : p.root.replace(home, "~"));
+  const where = (p) => (p.scratch ? "No project" : displayPath(p.root));
   const projectRow = (p, kind, title, subtitle, style) =>
     row(`${kind}:${p.projectId}`, { type: "file", src: p.icon }, title, subtitle, style, {
       kind,
       project: p.root,
       title: p.title,
-      heading: `New thread in ${label(p)}`,
+      heading: `New thread in ${projectLabel(p)}`,
       where: where(p),
     });
   const separator = {
@@ -55,12 +49,12 @@ function run(argv) {
     "ref.text": "",
   };
   const folderRow = (f) =>
-    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, statusStyle("new"), {
+    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${displayPath(f.root)}`, statusStyle("new"), {
       kind: "folder",
       project: f.root,
       title: f.folder,
       heading: `New project: ${f.folder}`,
-      where: f.root.replace(home, "~"),
+      where: displayPath(f.root),
     });
   const threadRow = (t) => ({
     ...row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, statusStyle(t.statusKey), {
@@ -68,8 +62,6 @@ function run(argv) {
       thread: t.threadId,
       title: t.title,
       status: t.status,
-      project: t.projectTitle,
-      age: ago(t.updatedAt),
       updatedAt: t.updatedAt,
       statusKey: t.statusKey,
       model: modelName(t.modelSelection),
@@ -93,30 +85,22 @@ function run(argv) {
     rows = matchName(data, name).flatMap(({ type, item }, i, all) => {
       if (type === "folder") return [folderRow(item)];
       if (type === "thread") return [...(!name && all[i - 1]?.type === "project" ? [separator] : []), threadRow(item)];
-      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), statusStyle("new"))];
+      return [projectRow(item, "project", name ? `New thread in ${projectLabel(item)}` : projectLabel(item), where(item), statusStyle("new"))];
     });
   } else {
     const last = lastProject(projects);
-    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · → other projects`, statusStyle("new"))] : []), ...threads.map(threadRow)];
+    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${projectLabel(last)} · → other projects`, statusStyle("new"))] : []), ...threads.map(threadRow)];
   }
 
   const notice = projects.length ? "" : "No T3 Code projects yet. Add one in T3 Code.";
   return JSON.stringify({
     update: {
       ids: {
-        list: { data: { type: "basic", src: rows, select } },
+        list: { data: { type: "basic", src: rows, select: rows.some((r) => r.uid === select) ? select : rows[0]?.uid } },
         notice: { text: notice },
       },
     },
   });
-}
-
-function parseRef(text) {
-  try {
-    return JSON.parse(text);
-  } catch (e) {
-    return {};
-  }
 }
 
 function workflowDir() {

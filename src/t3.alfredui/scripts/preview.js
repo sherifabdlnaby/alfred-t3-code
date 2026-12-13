@@ -1,8 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: the right side for the row selected in the thread list. A thread shows its details and latest messages;
-// any other row shows the projects. The row also becomes the target of ↩ and sets the footer keys.
-
-ObjC.import("stdlib");
+// New thread shows the projects, and a project or repo row shows its name and folder. The row also becomes the target of ↩ and sets the footer keys.
 
 const MESSAGES_SHOWN = 3;
 const MESSAGE_CHARACTERS = 280;
@@ -12,14 +10,10 @@ function run(argv) {
   const [refJson, nav] = argv;
   if (nav === "projects") return "{}";
   eval($.NSString.stringWithContentsOfFileEncodingError(`${workflowDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
-  let ref;
-  try {
-    ref = JSON.parse(refJson);
-  } catch (e) {
-    return JSON.stringify({ variables: { target: "" }, update: { ids: { threadPane: { hidden: true }, projectsPane: { hidden: false } } } });
-  }
+  const ref = parseRef(refJson);
+  if (!ref.kind) return JSON.stringify({ variables: { target: "" }, update: { ids: { keys: { text: "" }, threadPane: { hidden: true }, projectsPane: { hidden: false } } } });
 
-  const ids = { keys: { text: windowKeys(ref) } };
+  const ids = { keys: { text: windowFooterKeys(ref) } };
   if (ref.kind === "new") {
     Object.assign(ids, { threadPane: { hidden: true }, projectsPane: { hidden: false } });
   } else if (ref.kind !== "thread") {
@@ -38,7 +32,7 @@ function run(argv) {
       projectsPane: { hidden: true },
       previewTitle: { text: ref.title },
       detailStatusIcon: { hidden: false, image: { type: "symbol", src: status.symbol }, contenttintcolour: status.tint },
-      detailStatus: { hidden: false, text: [ref.status || "Settled", ref.age].join(" · ") },
+      detailStatus: { hidden: false, text: [ref.status || "Settled", ago(ref.updatedAt)].join(" · ") },
       detailModelIcon: { hidden: false },
       detailModel: { hidden: false, text: ref.model },
       detailEffortIcon: { hidden: !ref.effort },

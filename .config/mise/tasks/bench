@@ -8,36 +8,29 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p build
 
-# A ref for list.js and preview.js, from the snapshot: "project" (the first project) or "thread" (the first thread).
-ref() {
-  python3 - "$snapshot" "$1" <<'PY'
+# A thread row for preview.js, from the first thread in the snapshot.
+thread_ref() {
+  python3 - "$snapshot" <<'PY'
 import json, sys
-data = json.load(open(sys.argv[1]))
-if sys.argv[2] == "project":
-    p = data["projects"][0]
-    print(json.dumps({"uid": "project:" + p["projectId"], "kind": "project", "project": p["root"], "title": p["title"], "heading": "x", "where": "x"}))
-else:
-    t = data["threads"][0]
-    print(json.dumps({"uid": "thread:" + t["threadId"], "kind": "thread", "thread": t["threadId"], "title": t["title"], "status": t["status"],
-                      "project": t["projectTitle"], "age": "x", "tint": "x", "updatedAt": t["updatedAt"]}))
+t = json.load(open(sys.argv[1]))["threads"][0]
+print(json.dumps({"uid": "thread:" + t["threadId"], "kind": "thread", "thread": t["threadId"], "title": t["title"], "status": t["status"],
+                  "statusKey": t["statusKey"], "updatedAt": t["updatedAt"]}))
 PY
 }
 
-# The steps after Alfred's own: what each keystroke, Tab and selection runs. $1 is the results file name.
+# The steps after Alfred's own: what each keystroke and selection runs. $1 is the results file name.
 steps() {
-  local project thread
-  project=$(ref project)
-  thread=$(ref thread)
+  local thread
+  thread=$(thread_ref)
   run "$1" \
     -n "t3 keyword, cached" --prepare "touch '$snapshot'" "cd '$src' && ./t3.js 'fix the build'" \
     -n "t3 keyword, Tab (projects)" --prepare "touch '$snapshot'" "cd '$src' && ./t3.js 'fix the build @'" \
     -n "t3 keyword, no cache (builds it)" --prepare "rm -f '$snapshot'" "cd '$src' && ./t3.js 'fix the build'" \
     -n "window list, cached" --prepare "touch '$snapshot'" "'$src/t3.alfredui/scripts/list.js' '' ''" \
-    -n "window list, Tab (projects)" --prepare "touch '$snapshot'" "'$src/t3.alfredui/scripts/list.js' '' '' '' tab" \
-    -n "window list, Tab on a project" --prepare "touch '$snapshot'" "'$src/t3.alfredui/scripts/list.js' '$project' '' projects tab" \
+    -n "window projects list" --prepare "touch '$snapshot'" "'$src/t3.alfredui/scripts/projects.js' load" \
     -n "window list, no cache (builds it)" --prepare "rm -f '$snapshot'" "'$src/t3.alfredui/scripts/list.js' '' ''" \
-    -n "window preview, thread, cached" --prepare "'$src/data.js' refresh" "'$src/t3.alfredui/scripts/preview.js' '$thread'" \
-    -n "window preview, thread, no cache" --prepare "rm -rf '$alfred_workflow_cache/previews'" "'$src/t3.alfredui/scripts/preview.js' '$thread'" \
+    -n "window preview, thread, cached" --prepare "'$src/data.js' refresh" "'$src/t3.alfredui/scripts/preview.js' '$thread' list" \
+    -n "window preview, thread, no cache" --prepare "rm -rf '$alfred_workflow_cache/previews'" "'$src/t3.alfredui/scripts/preview.js' '$thread' list" \
     -n "snapshot rebuild (data.js)" --prepare true "'$src/data.js'"
 }
 

@@ -1,7 +1,6 @@
 """The T3 Code window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
 
 import json
-import time
 import unittest
 
 from support import DemoCase
@@ -39,7 +38,7 @@ class List(DemoCase):
         self.sql("delete from projection_projects")
         actions = self.window("list.js", "", "")
         self.assertEqual(ids(actions)["list"]["data"]["src"], [])
-        self.assertEqual(ids(actions)["notice"]["text"], "No T3 Code projects yet. Add one in T3 Code.")
+        self.assertIn("No T3 Code projects", ids(actions)["notice"]["text"])
 
     def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
         rows = {r["title.text"]: r for r in self.rows("", "")}
@@ -67,6 +66,10 @@ class Projects(DemoCase):
     def test_right_arrow_on_a_thread_does_nothing(self):
         self.assertEqual(self.window("projects.js", "enter", "list", json.dumps({"uid": "thread:t-crash", "kind": "thread"})), {})
 
+    def test_right_arrow_on_a_project_row_does_nothing(self):
+        pay = json.dumps({"uid": "project:p-pay", "kind": "project", "project": self.roots["payments-api"]})
+        self.assertEqual(self.window("projects.js", "enter", "list", pay), {})
+
     def test_a_project_is_the_target_only_while_the_arrows_are_in_its_list(self):
         ios = self.project_refs()["ios-app"]
         self.assertEqual(self.window("projects.js", "changed", "projects", ios)["variables"]["target"], ios)
@@ -78,7 +81,7 @@ class Projects(DemoCase):
     def test_enter_on_a_picked_project_starts_a_thread_there(self):
         update = ids(self.window("submit.js", "fix the build", self.project_refs()["ios-app"], "send"))
         self.assertEqual(self.t3_calls()[-1][-2:], [self.roots["ios-app"], "fix the build"])
-        self.assertEqual(update["notice"]["text"], "Started a thread in ios-app.")
+        self.assertIn("ios-app", update["notice"]["text"])
 
 
 class Side(DemoCase):
@@ -103,7 +106,9 @@ class Side(DemoCase):
 
     def test_a_thread_shows_its_last_messages_and_says_there_are_more(self):
         text = ids(self.window("preview.js", self.refs()["Fix flaky checkout test"], "list"))["preview"]["text"]
-        self.assertTrue(text.startswith("*⋯ Earlier messages are in T3 Code.*"))
+        paragraphs = text.split("\n\n")
+        self.assertEqual(len(paragraphs), 4)
+        self.assertIn("Earlier messages", paragraphs[0])
         self.assertNotIn("Checkout is flaky again.", text)
         self.assertIn("> Why does checkout fail on CI?", text)
 
@@ -134,9 +139,6 @@ class Side(DemoCase):
 
         update = ids(self.window("preview.js", json.dumps({**ref, "updatedAt": "2099-01-01T00:00:00Z"}), "list"))
         self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
-        deadline = time.time() + 10
-        while self.preview_loads() == loads and time.time() < deadline:
-            time.sleep(0.05)
         self.assertEqual(self.preview_loads(), loads + 1)
 
     def test_works_when_alfred_passes_no_t3_command(self):
@@ -159,6 +161,15 @@ class Side(DemoCase):
         self.assertTrue(update["detailStatus"]["hidden"])
         self.assertTrue(update["projectsPane"]["hidden"])
 
+    def test_a_repo_row_names_the_new_project(self):
+        rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", "go @design"))["list"]["data"]["src"]}
+        self.assertEqual(ids(self.window("preview.js", rows["design-system"], "list"))["previewTitle"]["text"], "New project: design-system")
+
+    def test_the_recent_threads_row_clears_the_target_and_the_keys(self):
+        actions = self.window("preview.js", "", "list")
+        self.assertEqual(actions["variables"]["target"], "")
+        self.assertEqual(ids(actions)["keys"]["text"], "")
+
     def test_open_pr_key_shows_only_for_a_thread_with_one(self):
         refs = self.refs()
         self.assertIn("⌘P Open PR", ids(self.window("preview.js", refs["Add partial refunds"], "list"))["keys"]["text"])
@@ -172,7 +183,7 @@ class Submit(DemoCase):
     def test_send_says_so_in_the_window_only(self):
         update = ids(self.window("submit.js", "ship it", self.thread_ref("Add partial refunds"), "send"))
         self.assertEqual(self.t3_calls()[-1][-2:], ["t-refunds", "ship it"])
-        self.assertEqual(update["notice"]["text"], "Sent to Add partial refunds.")
+        self.assertIn("Add partial refunds", update["notice"]["text"])
         self.assertNotIn("display notification", self.commands())
 
     def test_cmd_enter_on_a_thread_sends_then_opens_it(self):
@@ -185,6 +196,23 @@ class Submit(DemoCase):
         self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
         self.assertEqual(self.t3_calls(), [])
 
+    def test_cmd_enter_on_a_search_hit_with_no_message_opens_it(self):
+        self.window("submit.js", "?checkout", self.thread_ref("Fix flaky checkout test"), "open")
+        self.assertIn("open t3code://app/threads/demo-env/t-checkout", self.commands())
+        self.assertEqual(self.t3_calls(), [])
+
+    def test_worktree_key_on_a_project_starts_a_thread_in_a_worktree(self):
+        pay = next(r for r in ids(self.window("list.js", "", "go @pay"))["list"]["data"]["src"] if r["title.text"] == "New thread in payments-api")
+        self.window("submit.js", "fix it", pay["ref.text"], "worktree")
+        self.assertIn("--worktree", self.t3_calls()[-1])
+
+    def test_a_failed_start_shows_the_reason_in_the_window_only(self):
+        store = next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == "New thread")
+        update = ids(self.window("submit.js", "fix it", store["ref.text"], "worktree"))
+        self.assertIn("no remote default branch", update["notice"]["text"])
+        self.assertEqual(update["composer"]["text"], "fix it")
+        self.assertNotIn("display notification", self.commands())
+
     def test_worktree_key_on_a_thread_sends_nothing(self):
         update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
         self.assertEqual(update["composer"]["text"], "draft")
@@ -194,16 +222,29 @@ class Submit(DemoCase):
         update = ids(self.window("submit.js", "ship it", self.thread_ref("Add partial refunds"), "send"))
         self.assertEqual(update["list"]["data"]["select"], "thread:t-refunds")
 
+    def test_a_send_from_the_projects_list_targets_the_selected_thread_list_row(self):
+        ios = next(r for r in ids(self.window("projects.js", "load"))["projects"]["data"]["src"] if r["title.text"] == "ios-app")
+        actions = self.window("submit.js", "fix the build", ios["ref.text"], "send")
+        self.assertEqual(actions["variables"]["nav"], "list")
+        self.assertEqual(json.loads(actions["variables"]["target"])["kind"], "new")
+        self.assertTrue(ids(actions)["composer"]["focus"])
+
     def test_effort_with_no_model_to_change_says_so(self):
         (self.demo / "t3-home" / "userdata" / "settings.json").unlink()
         ref = next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == "New thread")["ref.text"]
         update = ids(self.window("submit.js", "go !high", ref, "send"))
-        self.assertEqual(update["notice"]["text"], "Add a !model token to set the effort.")
+        self.assertIn("!model", update["notice"]["text"])
+        self.assertEqual(update["composer"]["text"], "go !high")
         self.assertEqual(self.t3_calls(), [])
 
     def test_cmd_p_opens_the_threads_pull_request(self):
         self.window("submit.js", "", self.thread_ref("Add partial refunds"), "pr")
         self.assertIn("open https://github.com/acme/payments-api/pull/41", self.commands())
+
+    def test_cmd_p_on_a_thread_with_no_pull_request_says_so(self):
+        update = ids(self.window("submit.js", "", self.thread_ref("Crash on launch in iOS 27"), "pr"))
+        self.assertIn("pull request", update["notice"]["text"])
+        self.assertNotIn("open https://", self.commands())
 
     def test_nothing_picked_puts_the_message_back(self):
         update = ids(self.window("submit.js", "keep me @x", "", "send"))

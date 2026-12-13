@@ -24,7 +24,6 @@
       "layout": "stack",
       "components": [
         {
-          "constraints": {},
           "type": "view",
           "layout": "border",
           "padding": 20,
@@ -189,7 +188,6 @@
           "hidden": true
         },
         {
-          "constraints": {},
           "type": "view",
           "layout": "border",
           "spacing": 4,
@@ -278,22 +276,6 @@
                       "layout": "inline",
                       "direction": "horizontal",
                       "components": [
-                        {
-                          "constraints": {
-                            "size": 12,
-                            "position": "centre"
-                          },
-                          "id": "prIcon",
-                          "type": "imageview"
-                        },
-                        {
-                          "constraints": {
-                            "size": 12,
-                            "position": "centre"
-                          },
-                          "id": "statusIcon",
-                          "type": "imageview"
-                        },
                         {
                           "constraints": {
                             "size": {

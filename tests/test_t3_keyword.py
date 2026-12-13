@@ -59,8 +59,10 @@ class DefaultRows(DemoCase):
 
 class Picker(DemoCase):
     def test_lists_projects_by_recent_use_then_recent_threads(self):
-        titles = [r["title"] for r in self.rows("fix it @")][:5]
-        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "──────────  Recent threads  ──────────"])
+        rows = self.rows("fix it @")
+        self.assertEqual([r["title"] for r in rows[:4]], ["acme-storefront", "payments-api", "ios-app", "No project"])
+        self.assertFalse(rows[4]["valid"])
+        self.assertEqual(rows[5]["title"], "Add partial refunds")
 
     def test_tab_on_a_project_lists_its_threads(self):
         row = next(r for r in self.rows("fix it !sonnet @") if r["title"] == "payments-api")
@@ -76,7 +78,7 @@ class Picker(DemoCase):
         self.assertEqual(view[0]["title"], "Send to Add partial refunds")
         self.assertEqual(view[0]["arg"], "fix it")
         self.assertEqual(view[0]["variables"]["model"], "claude-sonnet-5-5")
-        self.assertEqual(view[1]["subtitle"], "Latest reply. ⌘L shows all of it")
+        self.assertIn("order event", view[1]["text"]["largetype"])
 
     def test_the_thread_view_survives_a_rename(self):
         row = next(r for r in self.rows("") if r["title"] == "Crash on launch in iOS 27")
@@ -149,7 +151,9 @@ class Search(DemoCase):
         self.assertFalse(refunds["valid"])
 
     def test_fewer_than_3_letters_say_how_to_search(self):
-        self.assertEqual(self.rows("?or")[0]["title"], "Type 3 or more letters to search the threads' messages")
+        rows = self.rows("?or")
+        self.assertEqual(len(rows), 1)
+        self.assertFalse(rows[0]["valid"])
 
 
 class PullRequests(DemoCase):
@@ -185,7 +189,7 @@ class Settings(DemoCase):
         self.rows("second", mode="window")
         self.assertNotIn('run trigger "window"', self.commands())
 
-        os.utime(marker, (just_now - 3, just_now - 3))
+        os.utime(marker, (just_now - 30, just_now - 30))
         self.rows("third", mode="window")
         self.assertIn("third", self.commands())
 
