@@ -18,11 +18,37 @@ OPUS = {"instanceId": "claudeAgent", "model": "claude-opus-5-5"}
 FABLE = {"instanceId": "claudeAgent", "model": "claude-fable-5-2"}
 SONNET = {"instanceId": "claudeAgent", "model": "claude-sonnet-5-5"}
 
+# The project icons: a white glyph on a coloured tile, drawn in a 128x128 box.
+BAG = ('<path d="M36 52h56l-5 46H41z" fill="#fff"/>'
+       '<path d="M50 52v-6a14 14 0 0 1 28 0v6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>')
+CARD = '<rect x="26" y="38" width="76" height="52" rx="9" fill="#fff"/><rect x="26" y="50" width="76" height="10" fill="#1F5FAD"/>'
+PHONE = ('<rect x="44" y="24" width="40" height="80" rx="10" fill="none" stroke="#fff" stroke-width="7"/>'
+         '<circle cx="64" cy="91" r="4.5" fill="#fff"/>')
+BARS = ('<rect x="30" y="68" width="16" height="30" rx="4" fill="#fff"/><rect x="56" y="48" width="16" height="50" rx="4" fill="#fff"/>'
+        '<rect x="82" y="30" width="16" height="68" rx="4" fill="#fff"/>')
+TILE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
+        '<rect width="128" height="128" rx="28" fill="{colour}"/>{glyph}</svg>')
+# The logo of github.com/sherifabdlnaby/skills.
+SHERIFF_STAR = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="240" height="240">'
+    '<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/>'
+    '<stop offset="0.5" stop-color="#f2b632"/><stop offset="1" stop-color="#b9771a"/></linearGradient></defs>'
+    '<g fill="url(#gold)" stroke="#7a4a0c" stroke-width="10" stroke-linejoin="round">'
+    '<polygon points="256.0,56.0 312.0,159.0 429.2,156.0 368.0,256.0 429.2,356.0 312.0,353.0 256.0,456.0 200.0,353.0 82.8,356.0 144.0,256.0 82.8,156.0 200.0,159.0"/>'
+    '<circle cx="256.0" cy="48.0" r="30"/><circle cx="436.1" cy="152.0" r="30"/><circle cx="436.1" cy="360.0" r="30"/>'
+    '<circle cx="256.0" cy="464.0" r="30"/><circle cx="75.9" cy="360.0" r="30"/><circle cx="75.9" cy="152.0" r="30"/></g>'
+    '<circle cx="256" cy="256" r="76" fill="none" stroke="#7a4a0c" stroke-width="8"/>'
+    '<polygon points="256.0,210.0 267.2,240.6 299.7,241.8 274.1,261.9 283.0,293.2 256.0,275.0 229.0,293.2 237.9,261.9 212.3,241.8 244.8,240.6" fill="#7a4a0c"/>'
+    "</svg>"
+)
+
 # Minutes ago, so "last project" and the thread order are fixed: storefront is the most recent project.
 PROJECTS = [
-    {"id": "p-store", "title": "acme-storefront", "minutes": 2, "colour": "#FF6B35"},
-    {"id": "p-pay", "title": "payments-api", "minutes": 30, "colour": "#2E86DE"},
-    {"id": "p-ios", "title": "ios-app", "minutes": 300, "colour": "#10AC84"},
+    {"id": "p-store", "title": "acme-storefront", "minutes": 2, "logo": TILE.format(colour="#FF6B35", glyph=BAG)},
+    {"id": "p-pay", "title": "payments-api", "minutes": 30, "logo": TILE.format(colour="#2E86DE", glyph=CARD)},
+    {"id": "p-ios", "title": "ios-app", "minutes": 300, "logo": TILE.format(colour="#10AC84", glyph=PHONE)},
+    {"id": "p-skills", "title": "skills", "minutes": 420, "logo": SHERIFF_STAR},
+    {"id": "p-data", "title": "data-pipeline", "minutes": 720, "logo": TILE.format(colour="#8E44AD", glyph=BARS)},
 ]
 THREADS = [
     ("t-checkout", "p-store", "Fix flaky checkout test", "running", False, False, 2, OPUS),
@@ -30,6 +56,10 @@ THREADS = [
     ("t-crash", "p-ios", "Crash on launch in iOS 27", "failed", False, False, 300, OPUS),
     ("t-copy", "p-store", "Rewrite the pricing page copy", "completed", False, False, 45, SONNET),
     ("t-deps", "p-pay", "Upgrade the Stripe SDK", "completed", False, True, 600, OPUS),
+    ("t-skill", "p-skills", "Write a skill for release notes", "running", False, False, 420, FABLE),
+    ("t-review", "p-skills", "Tighten the review skill's rules", "completed", False, False, 1500, OPUS),
+    ("t-dbt", "p-data", "Speed up the nightly dbt run", "completed", False, False, 720, SONNET),
+    ("t-backfill", "p-data", "Backfill November events", "completed", False, False, 2000, OPUS),
     ("t-coffee", "scratch", "Best espresso grinder under $300", "completed", False, True, 900, OPUS),
 ]
 REPOS = ["kubernetes-charts", "design-system"]
@@ -38,6 +68,8 @@ PULL_REQUESTS = {
         {"number": 41, "url": "https://github.com/acme/payments-api/pull/41", "state": "open"},
         {"number": 42, "url": "https://github.com/acme/payments-api/pull/42", "state": "closed"},
     ],
+    "t-review": [{"number": 131, "url": "https://github.com/sherifabdlnaby/skills/pull/131", "state": "merged"}],
+    "t-dbt": [{"number": 18, "url": "https://github.com/acme/data-pipeline/pull/18", "state": "open"}],
 }
 MESSAGES = [
     ("t-checkout", "Why does checkout fail on CI?"),
@@ -65,13 +97,25 @@ CONVERSATIONS = {
         ("user", "Rewrite the pricing page copy. Shorter, plain words."),
         ("assistant", "I cut the page from 410 to 180 words and replaced the feature grid with three plans."),
     ],
+    "t-skill": [
+        ("user", "Write a skill that drafts release notes from the merged PRs since the last tag."),
+        ("assistant", "I read `gh release create --generate-notes` and the git skill's rules for PR titles."),
+        ("assistant", "The skill groups PRs by their **conventional commit type** and drops `chore` and `ci`. Writing the tests now."),
+    ],
+    "t-review": [
+        ("user", "The review skill lets tautological tests through. Tighten it."),
+        ("assistant", "I added a rule with two examples, and an eval that fails on the old wording. PR #131 is merged."),
+    ],
+    "t-dbt": [
+        ("user", "The nightly dbt run takes 47 minutes. Make it faster."),
+        ("assistant", "Three models rebuilt full tables every night. I made them **incremental** on `event_date`."),
+        ("assistant", "The run now takes 12 minutes. PR #18 has the before and after timings."),
+    ],
+    "t-backfill": [
+        ("user", "Backfill the November events from the S3 archive."),
+        ("assistant", "I loaded all 30 days. The row counts match the archive, and the daily report is up to date."),
+    ],
 }
-LOGO = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
-    '<rect width="128" height="128" rx="28" fill="{colour}"/>'
-    '<text x="64" y="86" font-family="Helvetica" font-size="64" font-weight="bold" fill="#fff" text-anchor="middle">{letter}</text>'
-    "</svg>"
-)
 
 FAKE_T3 = r'''#!/usr/bin/env python3
 """Fake `t3`: serves thread lists from the demo's threads.json, logs every other call to its t3.log."""
@@ -123,7 +167,7 @@ def make_demo(root):
     for project in PROJECTS:
         logo = Path(roots[project["id"]]) / "assets" / "logo.svg"
         logo.parent.mkdir(exist_ok=True)
-        logo.write_text(LOGO.format(colour=project["colour"], letter=project["title"][0].upper()))
+        logo.write_text(project["logo"])
     for name in REPOS:
         (repos / name / ".git").mkdir(parents=True, exist_ok=True)
     git = ["git", "-C", roots["p-pay"]]

@@ -9,4 +9,6 @@ plutil -replace T3CODE_HOME -string "$PWD/build/demo/t3-home" src/prefs.plist
 plutil -replace T3_BIN -string "$PWD/build/demo/bin/t3" src/prefs.plist
 plutil -replace repo_roots -string "$PWD/build/demo/code" src/prefs.plist
 rm -f "$cache/snapshot.json"
+# Alfred keeps the old settings until the workflow reloads.
+osascript -e 'tell application id "com.runningwithcrayons.Alfred" to reload workflow "com.sherifabdlnaby.t3-thread"'
 echo "Alfred now shows the demo. Undo with: mise run demo:off"

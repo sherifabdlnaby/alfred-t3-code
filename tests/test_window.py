@@ -53,7 +53,9 @@ class Projects(DemoCase):
 
     def test_the_projects_list_shows_every_project_with_none_selected(self):
         projects = ids(self.window("projects.js", "load"))["projects"]["data"]
-        self.assertEqual([r["title.text"] for r in projects["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
+        self.assertEqual([r["title.text"] for r in projects["src"]], [
+            "acme-storefront", "payments-api", "ios-app", "skills", "data-pipeline", "No project",
+        ])
         self.assertEqual(projects["select"], "")
 
     def test_right_arrow_on_new_thread_moves_to_the_projects(self):
