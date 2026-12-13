@@ -188,10 +188,6 @@ function modelName(selection) {
   return selection.model.split("/").pop().replace(/^claude-/, "");
 }
 
-function effortOptionIds() {
-  return Object.values(EFFORT_OPTION);
-}
-
 function statusStyle(key) {
   return {
     new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },

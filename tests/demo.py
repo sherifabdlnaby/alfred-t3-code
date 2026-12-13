@@ -119,8 +119,6 @@ def make_demo(root):
     rows = [(p["id"], p["title"], roots[p["id"]], iso(p["minutes"])) for p in PROJECTS]
     rows.append(("scratch", "No project", roots["scratch"], iso(1)))
     db.executemany("insert into projection_projects values (?, ?, ?, ?, null, null, null)", rows)
-    db.execute("create table projection_threads (thread_id text primary key, model_selection_json text)")
-    db.execute("""insert into projection_threads values ('t-refunds', '{"instanceId": "claudeAgent", "model": "claude-fable-5", "options": [{"id": "effort", "value": "high"}]}')""")
     db.commit()
     db.close()
     # macOS's sqlite3 has the trigram tokenizer T3 Code's message search uses; Python's sqlite module may not.
