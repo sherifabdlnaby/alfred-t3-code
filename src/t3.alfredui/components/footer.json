@@ -31,7 +31,7 @@
           "id": "notice",
           "type": "label",
           "text": "",
-          "colour": "secondaryLabelColor",
+          "colour": "labelColor",
           "font": {
             "size": "small"
           }
@@ -45,7 +45,7 @@
           },
           "type": "label",
           "text": "↩ Send    ⌘↩ Worktree    ⌥↩ Send and open    ⇥ Projects    ⌘O Open in T3",
-          "colour": "secondaryLabelColor",
+          "colour": "labelColor",
           "font": {
             "size": "small"
           }
