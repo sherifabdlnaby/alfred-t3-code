@@ -6,6 +6,7 @@ ObjC.import("stdlib");
 
 const MESSAGES_SHOWN = 3;
 const MESSAGE_CHARACTERS = 280;
+const DETAILS = ["detailStatusIcon", "detailStatus", "detailModelIcon", "detailModel", "detailEffortIcon", "detailEffort", "detailPrIcon", "detailPr"];
 
 function run(argv) {
   const [refJson, nav] = argv;
@@ -19,8 +20,16 @@ function run(argv) {
   }
 
   const ids = { keys: { text: windowKeys(ref) } };
-  if (ref.kind !== "thread") {
+  if (ref.kind === "new") {
     Object.assign(ids, { threadPane: { hidden: true }, projectsPane: { hidden: false } });
+  } else if (ref.kind !== "thread") {
+    const hide = Object.fromEntries(DETAILS.map((id) => [id, { hidden: true }]));
+    Object.assign(ids, hide, {
+      threadPane: { hidden: false },
+      projectsPane: { hidden: true },
+      previewTitle: { text: ref.heading },
+      preview: { text: ref.where },
+    });
   } else {
     const status = statusStyle(ref.statusKey);
     const pr = pullRequestStyle(ref.pullRequestState);
@@ -28,9 +37,10 @@ function run(argv) {
       threadPane: { hidden: false },
       projectsPane: { hidden: true },
       previewTitle: { text: ref.title },
-      detailStatusIcon: { image: { type: "symbol", src: status.symbol }, contenttintcolour: status.tint },
-      detailStatus: { text: [ref.status || "Settled", ref.age].join(" · ") },
-      detailModel: { text: ref.model },
+      detailStatusIcon: { hidden: false, image: { type: "symbol", src: status.symbol }, contenttintcolour: status.tint },
+      detailStatus: { hidden: false, text: [ref.status || "Settled", ref.age].join(" · ") },
+      detailModelIcon: { hidden: false },
+      detailModel: { hidden: false, text: ref.model },
       detailEffortIcon: { hidden: !ref.effort },
       detailEffort: { text: ref.effort || "", hidden: !ref.effort },
       detailPrIcon: { hidden: !pr, ...(pr && { image: { type: "symbol", src: pr.symbol }, contenttintcolour: pr.tint }) },

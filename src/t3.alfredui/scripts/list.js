@@ -29,10 +29,10 @@ function run(argv) {
     "title.text": title,
     "title.tooltip": title,
     "subtitle.text": subtitle,
-    "statusIcon.image": { type: "symbol", src: style.symbol },
-    "statusIcon.contenttintcolour": style.tint,
+    "statusIcon.hidden": !style,
+    ...(style && { "statusIcon.image": { type: "symbol", src: style.symbol }, "statusIcon.contenttintcolour": style.tint }),
     "prIcon.hidden": true,
-    "ref.text": JSON.stringify({ uid, ...ref, tint: style.tint }),
+    "ref.text": JSON.stringify({ uid, ...ref }),
   });
   const label = (p) => (p.scratch ? "No project" : p.title);
   const where = (p) => (p.scratch ? "No project" : p.root.replace(home, "~"));
@@ -44,9 +44,8 @@ function run(argv) {
       heading: `New thread in ${label(p)}`,
       where: where(p),
     });
-  const separator = { uid: "separator", "prIcon.hidden": true, "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
   const folderRow = (f) =>
-    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, statusStyle("new"), {
+    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, null, {
       kind: "folder",
       project: f.root,
       title: f.folder,
@@ -81,10 +80,10 @@ function run(argv) {
       .filter((hit) => byId[hit.threadId])
       .map((hit) => ({ ...threadRow(byId[hit.threadId]), "subtitle.text": `${byId[hit.threadId].projectTitle} · ${hit.snippet}` }));
   } else if (name !== null) {
-    rows = matchName(data, name).flatMap(({ type, item }, i, all) => {
-      if (type === "folder") return [folderRow(item)];
-      if (type === "thread") return [...(!name && all[i - 1]?.type === "project" ? [separator] : []), threadRow(item)];
-      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), statusStyle("new"))];
+    rows = matchName(data, name).map(({ type, item }) => {
+      if (type === "folder") return folderRow(item);
+      if (type === "thread") return threadRow(item);
+      return projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), null);
     });
   } else {
     const last = lastProject(projects);

@@ -142,6 +142,13 @@ class Side(DemoCase):
         self.assertFalse(update["projectsPane"]["hidden"])
         self.assertIn("⇧⌘↩ Worktree", update["keys"]["text"])
 
+    def test_a_project_row_names_the_project_with_no_details(self):
+        rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", "go @pay"))["list"]["data"]["src"]}
+        update = ids(self.window("preview.js", rows["New thread in payments-api"], "list"))
+        self.assertEqual(update["previewTitle"]["text"], "New thread in payments-api")
+        self.assertTrue(update["detailStatus"]["hidden"])
+        self.assertTrue(update["projectsPane"]["hidden"])
+
     def test_open_pr_key_shows_only_for_a_thread_with_one(self):
         refs = self.refs()
         self.assertIn("⌘P Open PR", ids(self.window("preview.js", refs["Add partial refunds"], "list"))["keys"]["text"])
