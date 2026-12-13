@@ -158,7 +158,7 @@
           ]
         },
         {
-          "shortcut": "⌘O",
+          "shortcut": "⌘P",
           "action": {
             "type": "script",
             "src": "./scripts/submit.js",

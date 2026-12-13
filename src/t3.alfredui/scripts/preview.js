@@ -14,7 +14,7 @@ function run(argv) {
 
   const thread = ref.kind === "thread";
   const keys = thread
-    ? ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘O Open PR", "⇥ Projects"]
+    ? ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR", "⇥ Projects"]
     : ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Start in a worktree", "⇥ Projects"];
   return JSON.stringify({
     update: {

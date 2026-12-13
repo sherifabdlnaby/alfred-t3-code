@@ -18,7 +18,7 @@ function run(argv) {
   }
 
   if (mode === "pr") {
-    if (!ref.pullRequest) return notice("⌘O opens a thread's pull request. Pick a thread that has one.");
+    if (!ref.pullRequest) return notice("⌘P opens a thread's pull request. Pick a thread that has one.");
     runSh({ action: "open_url", url: ref.pullRequest }, "");
     return "";
   }

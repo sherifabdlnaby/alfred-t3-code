@@ -105,8 +105,8 @@ class Preview(DemoCase):
 
     def test_the_footer_shows_open_pr_only_for_a_thread_with_one(self):
         rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}
-        self.assertIn("⌘O Open PR", ids(self.window("preview.js", rows["Add partial refunds"]))["keys"]["text"])
-        self.assertNotIn("⌘O", ids(self.window("preview.js", rows["Crash on launch in iOS 27"]))["keys"]["text"])
+        self.assertIn("⌘P Open PR", ids(self.window("preview.js", rows["Add partial refunds"]))["keys"]["text"])
+        self.assertNotIn("⌘P", ids(self.window("preview.js", rows["Crash on launch in iOS 27"]))["keys"]["text"])
 
 
 class Submit(DemoCase):
@@ -151,7 +151,7 @@ class Submit(DemoCase):
         self.assertEqual(update["notice"]["text"], "Add a !model token to set the effort.")
         self.assertEqual(self.t3_calls(), [])
 
-    def test_cmd_o_opens_the_threads_pull_request(self):
+    def test_cmd_p_opens_the_threads_pull_request(self):
         self.window("submit.js", "", self.thread_ref("Add partial refunds"), "pr")
         self.assertIn("open https://github.com/acme/payments-api/pull/41", self.commands())
 
