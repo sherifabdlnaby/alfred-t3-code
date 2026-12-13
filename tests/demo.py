@@ -19,7 +19,7 @@ FABLE = {"instanceId": "claudeAgent", "model": "claude-fable-5-2"}
 SONNET = {"instanceId": "claudeAgent", "model": "claude-sonnet-5-5"}
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">{}</svg>'
-# Project icons in the styles real favicons come in: a monogram, a badge, an app icon and a bare diagram.
+# Project icons in the shapes real favicons come in: a monogram, a badge, a bare mark and a pictogram.
 STOREFRONT = SVG.format(
     '<circle cx="64" cy="64" r="60" fill="#111"/>'
     '<path d="M38 94 64 34 90 94" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -32,15 +32,13 @@ PAYMENTS = SVG.format(
     '<circle cx="64" cy="64" r="7" fill="#0E9F6E"/>'
 )
 IOS_APP = SVG.format(
-    '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5AC8FA"/>'
-    '<stop offset="1" stop-color="#5856D6"/></linearGradient></defs>'
-    '<rect width="128" height="128" rx="28" fill="url(#sky)"/>'
-    '<path d="M26 64 102 30 84 100 64 78Z" fill="#fff"/><path d="M64 78 102 30 54 70Z" fill="#DCDBFF"/>'
+    '<circle cx="46" cy="48" r="30" fill="#FF7A59" fill-opacity=".85"/><circle cx="82" cy="48" r="30" fill="#FFC53D" fill-opacity=".85"/>'
+    '<circle cx="64" cy="80" r="30" fill="#2BB5A0" fill-opacity=".85"/>'
 )
 DATA_PIPELINE = SVG.format(
-    '<path d="M26 34 64 64M26 94 64 64M64 64h40" stroke="#94A3B8" stroke-width="7" stroke-linecap="round"/>'
-    '<circle cx="26" cy="34" r="15" fill="#F59E0B"/><circle cx="26" cy="94" r="15" fill="#10B981"/>'
-    '<circle cx="64" cy="64" r="18" fill="#6366F1"/><circle cx="104" cy="64" r="15" fill="#EF4444"/>'
+    '<path d="M26 32v62c0 10 17 18 38 18s38-8 38-18V32" fill="#3B82F6"/>'
+    '<path d="M26 54c0 10 17 18 38 18s38-8 38-18M26 76c0 10 17 18 38 18s38-8 38-18" fill="none" stroke="#1D4ED8" stroke-width="4"/>'
+    '<ellipse cx="64" cy="32" rx="38" ry="17" fill="#93C5FD"/>'
 )
 # The logo of github.com/sherifabdlnaby/skills.
 SHERIFF_STAR = (
