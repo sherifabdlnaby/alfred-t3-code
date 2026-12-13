@@ -15,11 +15,11 @@ function run(argv) {
   const thread = ref.kind === "thread";
   const keys = thread
     ? ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR", "⇥ Projects"]
-    : ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Start in a worktree", "⇥ Projects"];
+    : ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "⇥ Projects"];
   return JSON.stringify({
     update: {
       ids: {
-        keys: { text: keys.filter(Boolean).join("    ") },
+        keys: { text: keys.filter(Boolean).join("   ") },
         previewTitle: { text: thread ? ref.title : ref.heading },
         previewMeta: { text: thread ? [ref.status, ref.age].filter(Boolean).join("  ·  ") : "", colour: ref.tint },
         preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : "" },

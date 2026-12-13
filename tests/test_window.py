@@ -107,7 +107,7 @@ class Preview(DemoCase):
         update = ids(self.window("preview.js", new))
         self.assertEqual(update["previewTitle"]["text"], "New thread in acme-storefront")
         self.assertEqual(update["preview"]["text"], "")
-        self.assertIn("⇧⌘↩ Start in a worktree", update["keys"]["text"])
+        self.assertIn("⇧⌘↩ Worktree", update["keys"]["text"])
 
     def test_the_footer_shows_open_pr_only_for_a_thread_with_one(self):
         rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}

@@ -45,7 +45,7 @@
           },
           "id": "keys",
           "type": "label",
-          "text": "↩ Send    ⌘↩ Send and open    ⇥ Projects",
+          "text": "↩ Send   ⌘↩ Send and open   ⇥ Projects",
           "colour": "labelColor",
           "font": {
             "size": "small"
