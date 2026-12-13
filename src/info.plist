@@ -105,7 +105,7 @@
 				<key>type</key>
 				<integer>8</integer>
 				<key>withspace</key>
-				<true/>
+				<false/>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.input.scriptfilter</string>
@@ -184,11 +184,11 @@ Start a T3 Code thread, or message an existing one, via the `t3` keyword.
 
 Add `@name` to find any project, thread or repo, and `!sonnet` or `!high` to pick the model and effort.
 
-Alternatively, turn on **Open the T3 Code window** in the Workflow's Configuration: `t3` then opens a window with every thread's status and messages, and a message box.
+Alternatively, set **Mode** to **T3 Code window** in the Workflow's Configuration: `t3` then opens a window with the same list, the selected thread's messages, and a message box.
 
 ![The T3 Code window](images/window.png)
 
-The keyword, the folders searched for repos, and which parts are on are set in the Workflow's Configuration.</string>
+The Workflow's Configuration sets the keyword, the mode, the folders to search for repos, and which parts are on.</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1B2C3D4-0001-4000-8000-000000000001</key>
@@ -247,20 +247,27 @@ The keyword, the folders searched for repos, and which parts are on are set in t
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<false/>
-				<key>required</key>
-				<false/>
-				<key>text</key>
-				<string>Open the T3 Code window</string>
+				<string>bar</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>Alfred's bar</string>
+						<string>bar</string>
+					</array>
+					<array>
+						<string>T3 Code window</string>
+						<string>window</string>
+					</array>
+				</array>
 			</dict>
 			<key>description</key>
-			<string>On: the keyword opens the window. Off: the keyword shows the list in Alfred's bar.</string>
+			<string>What the keyword opens.</string>
 			<key>label</key>
 			<string>Mode</string>
 			<key>type</key>
-			<string>checkbox</string>
+			<string>popupbutton</string>
 			<key>variable</key>
-			<string>window</string>
+			<string>mode</string>
 		</dict>
 		<dict>
 			<key>config</key>

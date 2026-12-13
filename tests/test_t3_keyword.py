@@ -1,6 +1,7 @@
 """The t3 keyword (src/t3.js): which rows show, what each row sends to run.sh, and the cache."""
 
 import json
+import os
 import time
 import unittest
 
@@ -87,20 +88,31 @@ class Tokens(DemoCase):
 
 class Settings(DemoCase):
     def test_window_mode_opens_the_window_with_the_message(self):
-        rows = self.rows("fix the build", window="1", alfred_workflow_bundleid="demo.bundle")
-        self.assertEqual([r["title"] for r in rows], ["Opening the T3 Code window"])
-        deadline = time.time() + 10
-        while 'run trigger "window"' not in self.commands() and time.time() < deadline:
-            time.sleep(0.05)
+        rows = self.t3_and_its_background_jobs("don't break it", mode="window", alfred_workflow_bundleid="demo.bundle")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["arg"], "don't break it")
+        self.assertEqual(rows[0]["variables"], {"action": "window"})
+        self.assertIn('run trigger "window"', self.commands())
         self.assertIn("demo.bundle", self.commands())
-        self.assertIn("fix the build", self.commands())
-        self.rows("fix the build!", window="1", alfred_workflow_bundleid="demo.bundle")
-        time.sleep(0.5)
-        self.assertEqual(self.commands().count('run trigger "window"'), 1)
+        self.assertIn("don't break it", self.commands())
 
-    def test_enter_in_window_mode_opens_the_window(self):
+    def test_window_mode_opens_the_window_at_most_once_every_2_seconds(self):
+        marker = self.snapshot.parent / "window-opened"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        just_now = time.time()
+        os.utime(marker, (just_now, just_now + 60))
+        self.t3_and_its_background_jobs("second", mode="window")
+        self.assertNotIn('run trigger "window"', self.commands())
+
+        os.utime(marker, (just_now - 3, just_now - 3))
+        self.t3_and_its_background_jobs("third", mode="window")
+        self.assertIn("third", self.commands())
+
+    def test_enter_in_window_mode_opens_the_window_with_the_message(self):
         self.run_sh("fix it", action="window", alfred_workflow_bundleid="demo.bundle")
         self.assertIn('run trigger "window"', self.commands())
+        self.assertIn("fix it", self.commands())
         self.assertEqual(self.t3_calls(), [])
 
     def test_threads_off(self):

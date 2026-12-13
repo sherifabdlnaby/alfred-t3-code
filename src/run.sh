@@ -60,7 +60,7 @@ case $action in
     open_thread "$thread"
     exit
     ;;
-  window)
+  window) # Alfred opens a UI window only from an action, so this runs the workflow's "window" External Trigger.
     osascript -e 'on run argv' -e 'tell application id "com.runningwithcrayons.Alfred" to run trigger "window" in workflow (item 1 of argv) with argument (item 2 of argv)' -e 'end run' "$alfred_workflow_bundleid" "$1"
     exit
     ;;

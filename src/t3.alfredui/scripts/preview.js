@@ -1,6 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: shows the selected row ($1, its ref) in the preview. A thread shows its latest messages, yours quoted,
-// from the saved preview when there is one (see readPreview in shared.js).
+// from the saved preview when there is one (see readPreview in shared.js). A project shows its recent threads.
 
 ObjC.import("stdlib");
 
@@ -20,20 +20,19 @@ function run(argv) {
       ids: {
         previewTitle: { text: thread ? ref.title : ref.heading },
         previewMeta: { text: `●  ${label}  ·  ${thread ? `${ref.project}  ·  ${ref.age}` : ref.where}`, colour: ref.tint },
-        preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : hints(ref) },
+        preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : recentThreads(ref) },
       },
     },
   });
 }
 
-function hints(ref) {
-  return [
-    ref.kind === "folder"
-      ? "Type a message and press **↩** to add this folder to T3 Code and start a thread in it."
-      : "Type a message and press **↩** to start a thread here. It runs in the background.",
-    "**⌘↩** starts it in a new git worktree based on the remote default branch.",
-    "**⌥↩** starts it and opens it in T3 Code.",
-  ].join("\n\n");
+function recentThreads(ref) {
+  if (ref.kind === "folder") return "*Not in T3 Code yet. Starting a thread adds it.*";
+  const { projects, threads } = readSnapshot(workflowDir());
+  const project = projects.find((p) => p.root === ref.project);
+  const recent = threads.filter((t) => t.projectId === project?.projectId).slice(0, 10);
+  if (!recent.length) return "*No threads yet.*";
+  return recent.map((t) => `**${t.title}**  \n${t.status}`).join("\n\n");
 }
 
 function messages(ref) {

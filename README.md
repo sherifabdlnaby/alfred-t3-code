@@ -19,7 +19,7 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 | `⌥↩` | Start it and open it | Send and open the thread |
 | `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
-With **Open the T3 Code window** on in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
+With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
 
 You can add these to a message:
 

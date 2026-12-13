@@ -2,7 +2,7 @@
 // Alfred Script Filter for T3 Code. The typed text is a message (see parseMessage in shared.js); a project row
 // starts a new thread with it, a thread row sends it to that thread. "@<name>" lists every matching project,
 // thread and repo. A bare "@" (Tab on "New thread") lists the projects, then the threads; Tab on a project lists
-// its threads. "<key> <title> ▸ <text>" is one thread's view. With the window setting on, it opens the window instead.
+// its threads. "<key> <title> ▸ <text>" is one thread's view. With the mode setting on "window", it opens the window.
 
 ObjC.import("stdlib");
 
@@ -16,11 +16,12 @@ const MATCHES = 30;
 
 function run(argv) {
   const query = (argv[0] || "").trim();
-  if (setting("window", false)) {
+  if (setting("mode", "bar") === "window") {
     // The trigger closes a window that is open, so the keystrokes typed before Alfred's bar closes must not repeat it.
     const opened = `${cacheDir()}/window-opened`;
     if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > 2) {
-      app.doShellScript(`mkdir -p '${cacheDir()}'; touch '${opened}'; (${openWindow(query)} >/dev/null 2>&1 &)`);
+      const message = `'${query.replace(/'/g, "'\\''")}'`;
+      app.doShellScript(`mkdir -p '${cacheDir()}'; touch '${opened}'; (action=window ./run.sh ${message} >/dev/null 2>&1 &)`);
     }
     return output([{ title: "Opening the T3 Code window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
   }
@@ -173,13 +174,6 @@ function ago(iso) {
   if (minutes < 60) return `${minutes}m ago`;
   if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
   return `${Math.round(minutes / 60 / 24)}d ago`;
-}
-
-// Alfred UI windows open only from an action, so this runs the workflow's "window" External Trigger with the message.
-function openWindow(message) {
-  const quote = (s) => `'${s.replace(/'/g, "'\\''")}'`;
-  const script = `tell application id "com.runningwithcrayons.Alfred" to run trigger "window" in workflow (item 1 of argv) with argument (item 2 of argv)`;
-  return `osascript -e 'on run argv' -e ${quote(script)} -e 'end run' ${quote(setting("alfred_workflow_bundleid", ""))} ${quote(message)}`;
 }
 
 // While data.js rebuilds the snapshot, Alfred runs this again in half a second, so fresh data shows without a keystroke.

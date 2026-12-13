@@ -42,6 +42,20 @@ class DemoCase(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
+    def t3_and_its_background_jobs(self, query, **env):
+        """The t3 Script Filter's rows, once t3.js and every job it started in the background have exited."""
+        merged = {**os.environ, **self.env, **{k: str(v) for k, v in env.items()}}
+        proc = subprocess.Popen(["./t3.js", query], cwd=SRC, env=merged, stdout=subprocess.PIPE, text=True, start_new_session=True)
+        out, _ = proc.communicate(timeout=60)
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            try:
+                os.killpg(proc.pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.05)
+        return json.loads(out)["items"]
+
     def rows(self, query, **env):
         return self.t3(query, **env)["items"]
 
