@@ -54,7 +54,7 @@ function run(argv) {
   if (env.action === "open") return "";
 
   const done = env.action === "start" ? `Started a thread in ${ref.title}.` : `Sent to ${ref.title}.`;
-  app.doShellScript(`${quote(`${root}/data.js`)} refresh`);
+  app.doShellScript(`${quote(`${root}/data.js`)} >/dev/null`);
   const refreshed = JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${quote(refJson)}`));
   refreshed.update.ids.composer = { text: "" };
   refreshed.variables.query = "";

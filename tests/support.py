@@ -55,7 +55,14 @@ class DemoCase(unittest.TestCase):
         return self._run(["./run.sh", message], **env)
 
     def t3_calls(self):
-        """Every call the fake t3 got other than "thread list", as argument lists."""
+        """Every call the fake t3 got that changes something (not "thread list" or "thread show"), as argument lists."""
+        return [c for c in self.t3_reads_and_calls() if c[:2] != ["thread", "show"]]
+
+    def preview_loads(self):
+        """How many times the fake t3 got "thread show"."""
+        return len([c for c in self.t3_reads_and_calls() if c[:2] == ["thread", "show"]])
+
+    def t3_reads_and_calls(self):
         log = self.demo / "t3.log"
         return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
 

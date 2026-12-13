@@ -1,9 +1,8 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: shows the selected row ($1, its ref) in the preview. A thread shows its latest messages, yours quoted.
+// Alfred UI: shows the selected row ($1, its ref) in the preview. A thread shows its latest messages, yours quoted,
+// from the saved preview when there is one (see readPreview in shared.js).
 
 ObjC.import("stdlib");
-
-const MESSAGES = 6;
 
 function run(argv) {
   eval($.NSString.stringWithContentsOfFileEncodingError(`${workflowDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
@@ -41,9 +40,15 @@ function messages(ref) {
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   try {
-    const t3 = t3Bin();
-    const out = JSON.parse(app.doShellScript(`'${t3}' thread show --json --messages ${MESSAGES} '${ref.thread}'`));
-    const shown = out.messages
+    const saved = readPreview(ref.thread);
+    let messages = saved?.messages;
+    if (!saved) {
+      messages = JSON.parse(app.doShellScript(previewCommand(ref.thread))).messages;
+      savePreview(ref.thread, ref.updatedAt, messages);
+    } else if (saved.updatedAt !== ref.updatedAt) {
+      app.doShellScript(`('${workflowDir()}/data.js' preview '${ref.thread}' '${ref.updatedAt}' >/dev/null 2>&1 &)`);
+    }
+    const shown = messages
       .filter((m) => m.text)
       .map((m) => (m.role === "user" ? `> ${m.text.replace(/\n/g, "\n> ")}` : m.text));
     return shown.length ? shown.join("\n\n") : "*No messages yet.*";

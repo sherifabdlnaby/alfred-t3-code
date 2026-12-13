@@ -69,6 +69,7 @@ function run(argv) {
       status: t.status,
       project: t.projectTitle,
       age: ago(t.updatedAt),
+      updatedAt: t.updatedAt,
     });
 
   let rows;

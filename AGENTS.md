@@ -31,7 +31,7 @@ Merging to `main` with a bump label (`major` / `minor` / `patch`) tags, builds t
 
 - `src/` is the workflow as Alfred loads it. Link `src/` into Alfred's workflows folder to work on the installed copy; Alfred writes your Configure Workflow values to `src/prefs.plist` (gitignored, never built).
 - The scripts run on `osascript` (JavaScript for Automation) and zsh, so `mise run test` needs macOS; CI runs it on a macOS runner.
-- `src/shared.js` is loaded with `eval` by every script: the snapshot cache, settings, and how a message is read (`@name`, `?`, `!model`). Code in it must use `function`, not top-level `const`/`let`, to be visible to the scripts.
+- `src/shared.js` is loaded with `eval` by every script: the snapshot cache, the saved thread previews, settings, and how a message is read (`@name`, `!model`). Code in it must use `function`, not top-level `const`/`let`, to be visible to the scripts.
 - Alfred passes every Configure Workflow setting to every script as an environment variable. A new setting must not share a name with a variable `run.sh` reads; `tests/test_run.py` checks this.
 - Tests and `mise run demo:on` use the made-up T3 Code in `tests/demo.py` (`T3CODE_HOME`, `T3_BIN`); never point them at a real T3 Code.
 - `info.plist` carries a placeholder version (`1.3.37`). `mise run build --version vX.Y.Z` stamps the real version into a throwaway copy at build time, then restores the placeholder. Git tags are the source of truth for shipped versions.

@@ -30,6 +30,27 @@ function cacheDir() {
   return `${setting("HOME", $.NSHomeDirectory().js)}/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread`;
 }
 
+// The window's preview of a thread is its latest messages from "t3 thread show", saved with the thread's updatedAt.
+// data.js saves them for the threads at the top of the list, and again when a thread's updatedAt changes.
+function previewCommand(threadId) {
+  return `'${t3Bin()}' thread show --json --messages 6 '${threadId}'`;
+}
+
+function previewFile(threadId) {
+  return `${cacheDir()}/previews/${threadId.replace(/[^\w-]/g, "_")}.json`;
+}
+
+function readPreview(threadId) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError(previewFile(threadId), $.NSUTF8StringEncoding, null);
+  return text.isNil() ? null : JSON.parse(text.js);
+}
+
+function savePreview(threadId, updatedAt, messages) {
+  const file = previewFile(threadId);
+  $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(file).stringByDeletingLastPathComponent, true, $(), null);
+  $(JSON.stringify({ updatedAt, messages })).writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, null);
+}
+
 // A stale snapshot gets a fresh mtime before the background rebuild, so the next callers don't start more rebuilds.
 function readSnapshot(root) {
   const app = Application.currentApplication();
