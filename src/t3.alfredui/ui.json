@@ -81,7 +81,8 @@
               "{value:composer.text}",
               "{var:mode}",
               "tab"
-            ]
+            ],
+            "async": true
           }
         },
         {
@@ -153,14 +154,14 @@
           ]
         },
         {
-          "shortcut": "⌘O",
+          "shortcut": "⌃↩",
           "action": {
             "type": "script",
             "src": "./scripts/submit.js",
             "args": [
               "",
               "{value:list.selected.ref.text}",
-              "openthread"
+              "pr"
             ]
           }
         }

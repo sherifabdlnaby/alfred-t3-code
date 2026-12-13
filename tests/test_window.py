@@ -12,8 +12,8 @@ def ids(actions):
 
 
 class List(DemoCase):
-    def rows(self, *args):
-        return ids(self.window("list.js", *args))["list"]["data"]["src"]
+    def rows(self, *args, **env):
+        return ids(self.window("list.js", *args, **env))["list"]["data"]["src"]
 
     def test_new_thread_in_the_last_project_then_threads(self):
         rows = self.rows("", "")
@@ -51,8 +51,16 @@ class List(DemoCase):
         titles = [r["title.text"] for r in self.rows("", "deploy @pay")]
         self.assertEqual(titles, ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
 
+    def test_threads_shown(self):
+        self.assertEqual(len(self.rows("", "", threads_shown="2")), 3)
+
+    def test_no_projects_lists_no_new_thread_row(self):
+        self.sql("delete from projection_projects")
+        self.assertEqual(self.rows("", ""), [])
+        self.assertEqual(self.rows("", "", "projects"), [{"uid": "separator", "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": ""}])
+
     def test_footer_counts(self):
-        self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 running  ·  1 needs you")
+        self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 working  ·  1 awaiting input")
 
 
 class Preview(DemoCase):
@@ -100,11 +108,24 @@ class Submit(DemoCase):
         call = self.t3_calls()[-1]
         self.assertEqual(call[-2:], [self.roots["ios-app"], "fix the build"])
 
-    def test_send_clears_the_box_and_says_so(self):
-        ref = json.dumps({"uid": "thread:t-refunds", "kind": "thread", "thread": "t-refunds", "title": "Add partial refunds"})
-        update = ids(self.window("submit.js", "ship it", ref, "send"))
-        self.assertEqual(update["composer"]["text"], "")
+    def thread_ref(self, title):
+        return next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == title)["ref.text"]
+
+    def test_send_says_so_in_the_window_only(self):
+        update = ids(self.window("submit.js", "ship it", self.thread_ref("Add partial refunds"), "send"))
+        self.assertEqual(self.t3_calls()[-1][-2:], ["t-refunds", "ship it"])
         self.assertEqual(update["notice"]["text"], "Sent to Add partial refunds.")
+        self.assertNotIn("display notification", self.commands())
+
+    def test_cmd_enter_on_a_thread_opens_it_and_keeps_the_message(self):
+        update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
+        self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
+        self.assertEqual(update["composer"]["text"], "draft")
+        self.assertEqual(self.t3_calls(), [])
+
+    def test_ctrl_enter_opens_the_threads_pull_request(self):
+        self.window("submit.js", "", self.thread_ref("Add partial refunds"), "pr")
+        self.assertIn("open https://github.com/acme/payments-api/pull/41", self.commands())
 
     def test_nothing_picked_puts_the_message_back(self):
         update = ids(self.window("submit.js", "keep me @x", "", "send"))

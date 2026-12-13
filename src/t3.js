@@ -1,8 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred Script Filter for T3 Code. The typed text is a message (see parseMessage in shared.js); a project row
-// starts a new thread with it, a thread row sends it to that thread. "@<name>" lists every matching project,
-// thread and repo. A bare "@" (Tab on "New thread") lists the projects, then the threads; Tab on a project lists
-// its threads. "<key> <title> ▸ <text>" is one thread's view. With the mode setting on "window", it opens the window.
+// Alfred Script Filter for T3 Code. The query is a message for parseMessage in shared.js; "<key> <title> ▸ <text>",
+// which Tab on a thread writes, is that thread's view.
 
 ObjC.import("stdlib");
 
@@ -10,7 +8,6 @@ const app = Application.currentApplication();
 app.includeStandardAdditions = true;
 const root = $.NSFileManager.defaultManager.currentDirectoryPath.js;
 eval($.NSString.stringWithContentsOfFileEncodingError(`${root}/shared.js`, $.NSUTF8StringEncoding, null).js);
-const t3 = t3Bin();
 const SEPARATOR = " ▸ ";
 const MATCHES = 30;
 
@@ -20,8 +17,7 @@ function run(argv) {
     // The trigger closes a window that is open, so the keystrokes typed before Alfred's bar closes must not repeat it.
     const opened = `${cacheDir()}/window-opened`;
     if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > 2) {
-      const message = `'${query.replace(/'/g, "'\\''")}'`;
-      app.doShellScript(`mkdir -p '${cacheDir()}'; touch '${opened}'; (action=window ./run.sh ${message} >/dev/null 2>&1 &)`);
+      app.doShellScript(`mkdir -p ${shellQuote(cacheDir())}; touch ${shellQuote(opened)}; (action=window ./run.sh ${shellQuote(query)} >/dev/null 2>&1 &)`);
     }
     return output([{ title: "Opening the T3 Code window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
   }
@@ -29,17 +25,17 @@ function run(argv) {
   try {
     ({ projects, threads, folders, models } = readSnapshot(root));
   } catch (e) {
-    return output([{ title: "Can't read T3 Code", subtitle: `Check that T3 Code is running, then try again. (${e.message})`, valid: false }]);
+    return output([{ title: "Can't read T3 Code", subtitle: "Check that T3 Code is running, then try again. ⌘L shows the error.", valid: false, text: { largetype: e.message } }]);
   }
   const icons = Object.fromEntries(projects.map((p) => [p.projectId, { path: p.icon }]));
   threads.forEach((t) => (t.icon = icons[t.projectId]));
   if (!setting("show_threads", true)) threads = [];
   if (!setting("repo_search", true)) folders = [];
 
-  const picked = query.match(/^(\S{12}) .*? ▸ ?(.*)$/s);
+  const picked = threads.find((t) => query.startsWith(`${key(t)} ${t.title}${SEPARATOR.trimEnd()}`));
   if (picked) {
-    const thread = threads.find((t) => t.threadId.endsWith(picked[1]));
-    if (thread) return output(threadView(thread, parseMessage(picked[2], models), models));
+    const text = query.slice(`${key(picked)} ${picked.title}${SEPARATOR.trimEnd()}`.length);
+    return output(threadView(picked, parseMessage(text, models), models));
   }
 
   const msg = parseMessage(query, models);
@@ -48,7 +44,7 @@ function run(argv) {
     try {
       hits = searchThreads(msg.search);
     } catch (e) {
-      return output([{ title: "Can't search the threads' messages", subtitle: `Update this workflow, or check that T3 Code is installed. (${e.message})`, valid: false }]);
+      return output([{ title: "Can't search the threads' messages", subtitle: "Update this workflow, or check that T3 Code is installed. ⌘L shows the error.", valid: false, text: { largetype: e.message } }]);
     }
     const found = hits
       .map((hit) => {
@@ -74,9 +70,10 @@ function run(argv) {
         return [msg.name ? { ...row, title: `New thread in ${row.title}` } : row];
       })
       .slice(0, MATCHES);
-    return output(rows.length ? rows : [{ title: `Nothing matches @${msg.name}`, subtitle: "Try another name", valid: false }]);
+    return output(rows.length ? rows : [{ title: `Nothing matches @${msg.name}`, valid: false }]);
   }
 
+  if (!projects.length) return output([{ title: "No T3 Code projects yet", subtitle: "Add a project in T3 Code, or type @ and a repo name", valid: false }]);
   return output([
     { ...projectRow(lastProject(projects), msg, models, true), autocomplete: query ? `${query} @` : "@" },
     ...threads.slice(0, setting("threads_shown", 15)).map((t) => threadRow(t, msg, models)),
@@ -98,11 +95,11 @@ function projectRow(p, msg, models, isDefault = false) {
     variables: { action: "start", project: p.root, project_title: p.title, ...run, ...extra },
   });
   const verb = isDefault ? `Start in ${name}` : "New thread here";
-  const empty = isDefault ? `In ${name} · Tab: other projects` : "New thread here";
+  const empty = isDefault ? `In ${name} · ⇥ other projects` : "New thread here";
   return {
     title: isDefault ? "New thread" : name,
     icon: { path: p.icon },
-    autocomplete: `${msg.text} @${p.folder}`,
+    autocomplete: `${msg.rest} @${p.folder}`.trimStart(),
     ...row(verb, empty, {}),
     mods: {
       cmd: row(`${verb}, in a new worktree`, empty, { worktree: "1" }),
@@ -141,7 +138,7 @@ function threadRow(t, msg, models) {
     icon: t.icon,
     arg: msg.text,
     valid,
-    autocomplete: `${key(t)} ${t.title}${SEPARATOR}${msg.text}`,
+    autocomplete: `${key(t)} ${t.title}${SEPARATOR}${msg.rest}`,
     variables: { ...sendVars(t), ...run },
     mods: {
       cmd: openRow(t),
@@ -155,7 +152,7 @@ function threadRow(t, msg, models) {
 
 function threadView(thread, msg, models) {
   const rows = [{ ...threadRow(thread, msg, models), title: `Send to ${thread.title}`, autocomplete: undefined }];
-  if (!msg.text) rows[0].subtitle = `${thread.status}. Type a message`;
+  if (!msg.text) rows[0].subtitle = [thread.status, "Type a message"].filter(Boolean).join(". ");
 
   const reply = latestReply(thread);
   if (reply) {
@@ -173,7 +170,7 @@ function threadView(thread, msg, models) {
 
 function latestReply(thread) {
   try {
-    const out = JSON.parse(app.doShellScript(`'${t3}' thread show --json --messages 5 '${thread.threadId}'`));
+    const out = JSON.parse(app.doShellScript(previewCommand(thread.threadId)));
     const replies = out.messages.filter((m) => m.role === "assistant" && m.text);
     return replies.length ? replies[replies.length - 1].text : "";
   } catch (e) {
@@ -191,14 +188,6 @@ function sendVars(t) {
 
 const key = (t) => t.threadId.slice(-12);
 
-function ago(iso) {
-  const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  if (minutes < 60) return `${minutes}m ago`;
-  if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
-  return `${Math.round(minutes / 60 / 24)}d ago`;
-}
-
-// While data.js rebuilds the snapshot, Alfred runs this again in half a second, so fresh data shows without a keystroke.
 function output(items) {
   return JSON.stringify({ strictmods: true, iconresize: "fit", ...(refreshing() ? { rerun: 0.5 } : {}), items });
 }

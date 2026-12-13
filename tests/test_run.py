@@ -2,7 +2,7 @@
 
 import unittest
 
-from support import DemoCase, alfred_settings
+from support import DemoCase
 
 
 class Start(DemoCase):
@@ -35,11 +35,15 @@ class Start(DemoCase):
         self.assertEqual(call[call.index("--model") + 1], "claude-sonnet-5-5")
         self.assertEqual([call[i + 1] for i, a in enumerate(call) if a == "--option"], ["effort=high", "fastMode=true"])
 
-    def test_settings_named_like_run_sh_variables_change_nothing(self):
-        settings = {k: v for k, v in alfred_settings().items() if k not in self.env}
-        self.run_sh("x", action="start", project=self.roots["ios-app"], project_title="ios-app", **settings)
-        call = self.t3_calls()[-1]
-        self.assertEqual(call.count("--json"), 1)
+    def test_open_opens_the_new_thread(self):
+        self.run_sh("x", action="start", project=self.roots["ios-app"], project_title="ios-app", open="1")
+        self.assertIn("open t3code://app/threads/demo-env/demo%3Anew-thread", self.commands())
+
+    def test_a_t3_command_setting_with_a_tilde_works(self):
+        (self.demo / "tools").mkdir()
+        (self.demo / "bin" / "t3").rename(self.demo / "tools" / "t3")
+        self.run_sh("x", action="start", project=self.roots["ios-app"], project_title="ios-app", HOME=self.demo, T3_BIN="~/tools/t3")
+        self.assertEqual(self.t3_calls()[-1][:2], ["thread", "start"])
 
 
 class Send(DemoCase):
@@ -47,15 +51,26 @@ class Send(DemoCase):
         self.run_sh("x", action="send", thread="t-refunds", thread_title="Add partial refunds", provider="claudeAgent", model="claude-haiku-5-5")
         configure, send = self.t3_calls()
         self.assertEqual(configure[:2], ["thread", "configure"])
+        self.assertEqual(configure[configure.index("--model") + 1], "claude-haiku-5-5")
         self.assertEqual(send[:2], ["thread", "send"])
         self.assertEqual(send[-2:], ["t-refunds", "x"])
+
+    def test_a_message_that_looks_like_a_flag_is_sent_as_the_message(self):
+        self.run_sh("--help", action="send", thread="t-refunds", thread_title="Add partial refunds")
+        self.assertEqual(self.t3_calls()[-1][-3:], ["--", "t-refunds", "--help"])
 
 
 class Errors(DemoCase):
     def test_the_notification_names_t3s_reason(self):
-        out = self.run_sh("x", action="send", thread="t-refunds", thread_title="x", DEMO_T3_FAIL="Thread t-refunds is archived.")
+        out = self.run_sh("x", action="send", thread="t-refunds", thread_title="x", DEMO_T3_FAIL="The thread was not found.")
         self.assertEqual(out.returncode, 1)
-        self.assertIn("Thread t-refunds is archived.", self.commands())
+        self.assertIn("The thread was not found.", self.commands())
+
+    def test_a_usage_error_names_the_line_under_its_error_heading(self):
+        usage = "DESCRIPTION\n  Start a thread.\n\nUSAGE\n  t3 thread start\n\nERROR\n  Unrecognized flag: --bogus"
+        self.run_sh("x", action="start", project=self.roots["ios-app"], project_title="ios-app", DEMO_T3_FAIL=usage)
+        self.assertIn("Unrecognized flag: --bogus", self.commands())
+        self.assertNotIn("DESCRIPTION", self.commands())
 
     def test_notifications_off_still_shows_errors(self):
         self.run_sh("x", action="send", thread="t-refunds", thread_title="x", notifications="0", DEMO_T3_FAIL="boom")

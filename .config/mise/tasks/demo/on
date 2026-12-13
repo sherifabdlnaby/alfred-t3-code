@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Point the installed workflow at made-up demo data (tests/demo.py), for recordings. Undo: mise run demo:off"
+#MISE description="Point the installed workflow at made-up demo data (tests/demo.py), for screenshots. Undo: mise run demo:off"
 set -euo pipefail
 cache="$HOME/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread"
 [[ -f build/prefs-backup.plist ]] || cp src/prefs.plist build/prefs-backup.plist

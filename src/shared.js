@@ -1,12 +1,10 @@
-// Loaded with eval by data.js, t3.js and the Alfred UI scripts: where data.js keeps its snapshot, a fast read,
-// and how t3.js and the Alfred UI read a message: "@name" filter, "?words" search, "!model", "!effort" and "!fast".
+// Code that data.js, t3.js and the Alfred UI scripts load with eval. A const here stays inside the eval, so callers use functions.
 
 const SNAPSHOT_FRESH_SECONDS = 5;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
 // the snapshot instead of reading an old one.
 const SNAPSHOT_VERSION = 3;
 
-// A Configure Workflow value (Alfred passes them as environment variables), as the type of fallback.
 function setting(name, fallback) {
   const value = $.NSProcessInfo.processInfo.environment.objectForKey(name);
   if (value.isNil() || value.js === "") return fallback;
@@ -15,13 +13,17 @@ function setting(name, fallback) {
   return value.js;
 }
 
-// Same variable the t3 CLI reads for its data folder.
-function t3Home() {
-  return setting("T3CODE_HOME", "") || `${setting("HOME", $.NSHomeDirectory().js)}/.t3`;
+function homePath(path) {
+  return path.replace(/^~(?=\/|$)/, setting("HOME", $.NSHomeDirectory().js));
 }
 
-function t3Bin() {
-  return setting("T3_BIN", "") || `${setting("HOME", $.NSHomeDirectory().js)}/.local/bin/t3`;
+// Same variable the t3 CLI reads for its data folder.
+function t3Home() {
+  return homePath(setting("T3CODE_HOME", "~/.t3"));
+}
+
+function t3Command() {
+  return `T3CODE_HOME=${shellQuote(t3Home())} ${shellQuote(homePath(setting("T3_BIN", "~/.local/bin/t3")))}`;
 }
 
 function cacheDir() {
@@ -31,9 +33,8 @@ function cacheDir() {
 }
 
 // The window's preview of a thread is its latest messages from "t3 thread show", saved with the thread's updatedAt.
-// data.js saves them for the threads at the top of the list, and again when a thread's updatedAt changes.
 function previewCommand(threadId) {
-  return `'${t3Bin()}' thread show --json --messages 6 '${threadId}'`;
+  return `${t3Command()} thread show --json --messages 6 -- ${shellQuote(threadId)}`;
 }
 
 function previewFile(threadId) {
@@ -51,17 +52,17 @@ function savePreview(threadId, updatedAt, messages) {
   $(JSON.stringify({ updatedAt, messages })).writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, null);
 }
 
-// A stale snapshot gets a fresh mtime before the background rebuild, so the next callers don't start more rebuilds.
 function readSnapshot(root) {
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const snapshot = `${cacheDir()}/snapshot.json`;
   const files = $.NSFileManager.defaultManager;
-  const build = () => JSON.parse(app.doShellScript(`'${root}/data.js'`));
+  const build = () => JSON.parse(app.doShellScript(shellQuote(`${root}/data.js`)));
   if (!files.fileExistsAtPath(snapshot)) return build();
 
   if (ageSeconds(snapshot) > SNAPSHOT_FRESH_SECONDS) {
-    app.doShellScript(`touch '${snapshot}'; ('${root}/data.js' refresh >/dev/null 2>&1 &)`);
+    // The fresh mtime stops the next callers from starting more rebuilds.
+    app.doShellScript(`touch ${shellQuote(snapshot)}; (${shellQuote(`${root}/data.js`)} refresh >/dev/null 2>&1 &)`);
     refreshStarted = true;
   }
   const data = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(snapshot, $.NSUTF8StringEncoding, null).js);
@@ -115,6 +116,7 @@ function parseMessage(query, models) {
     name = at[1];
     text = text.replace(at[0], " ");
   }
+  const rest = text.trim();
 
   let model = null;
   let effort = null;
@@ -131,15 +133,14 @@ function parseMessage(query, models) {
 
   text = text.trim();
   const search = text.startsWith("?") ? text.slice(1).trim() : null;
-  return { text: search === null ? text : "", name, search, model, effort, fast };
+  return { text: search === null ? text : "", rest, name, search, model, effort, fast };
 }
 
 function shellQuote(s) {
   return `'${String(s).replace(/'/g, "'\\''")}'`;
 }
 
-// Threads whose messages contain the words, best match first, each with the text around the first match. Reads the
-// full-text index T3 Code keeps for its own search; its trigram tokenizer needs 3 or more characters.
+// Reads the full-text index T3 Code keeps for its own search. Its trigram tokenizer needs 3 or more characters.
 function searchThreads(words) {
   if (words.length < 3) return [];
   const literal = (s) => `'${s.replace(/'/g, "''")}'`;
@@ -156,7 +157,15 @@ function searchThreads(words) {
   const seen = new Set();
   return rows
     .filter((r) => !seen.has(r.id) && seen.add(r.id))
-    .map((r) => ({ threadId: r.id, snippet: r.snippet.replace(/\s+/g, " ").trim() }));
+    .map((r) => ({ threadId: r.id, snippet: (r.snippet || "").replace(/\s+/g, " ").trim() }));
+}
+
+function ago(iso) {
+  const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
+  return `${Math.round(minutes / 60 / 24)}d ago`;
 }
 
 function pullRequestLabel(t) {
@@ -167,6 +176,7 @@ function runFor(msg, base, models) {
   const run = {};
   if (!msg.model && !msg.effort && !msg.fast) return { run, label: "" };
   const selection = msg.model || base;
+  if (!selection) return { run, label: "needs a !model token" };
   const driver = models?.drivers?.[selection.instanceId] || selection.instanceId;
   const options = [msg.effort && `${EFFORT_OPTION[driver] || "effort"}=${msg.effort}`, msg.fast && "fastMode=true"].filter(Boolean);
   Object.assign(run, { provider: selection.instanceId, model: selection.model, model_options: options.join(",") });

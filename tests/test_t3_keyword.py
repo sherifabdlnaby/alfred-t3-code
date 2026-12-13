@@ -29,6 +29,28 @@ class DefaultRows(DemoCase):
 
     def test_no_message_means_nothing_to_send(self):
         self.assertFalse(any(r["valid"] for r in self.rows("")))
+        self.assertTrue(all(r["valid"] for r in self.rows("hi")))
+
+    def test_new_thread_goes_to_the_project_used_last_even_with_old_open_threads(self):
+        def change(threads):
+            pay = threads[self.roots["payments-api"]]
+            pay[0]["updatedAt"] = "2025-01-01T00:00:00.000Z"
+            pay[1]["updatedAt"] = "2099-01-01T00:00:00.000Z"
+            return threads
+        self.edit_threads(change)
+        self.assertEqual(self.rows("hi")[0]["variables"]["project"], self.roots["payments-api"])
+
+    def test_no_projects_says_so(self):
+        self.sql("delete from projection_projects")
+        rows = self.rows("hi")
+        self.assertEqual([r["title"] for r in rows], ["No T3 Code projects yet"])
+
+    def test_a_project_path_with_a_quote_works(self):
+        quoted = f"{self.env['repo_roots']}/bob's app"
+        os.rename(self.roots["ios-app"], quoted)
+        self.sql(f"update projection_projects set workspace_root = '{quoted.replace(chr(39), chr(39) * 2)}' where project_id = 'p-ios'")
+        self.edit_threads(lambda threads: {quoted if root == self.roots["ios-app"] else root: listed for root, listed in threads.items()})
+        self.assertIn("Crash on launch in iOS 27", [r["title"] for r in self.rows("hi")])
 
     def test_tab_on_new_thread_opens_the_picker(self):
         self.assertEqual(self.rows("fix it")[0]["autocomplete"], "fix it @")
@@ -41,19 +63,33 @@ class Picker(DemoCase):
         self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "──────────  Recent threads  ──────────"])
 
     def test_tab_on_a_project_lists_its_threads(self):
-        row = next(r for r in self.rows("fix it @") if r["title"] == "payments-api")
-        titles = [r["title"] for r in self.rows(row["autocomplete"])]
-        self.assertEqual(titles, ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
+        row = next(r for r in self.rows("fix it !sonnet @") if r["title"] == "payments-api")
+        rows = self.rows(row["autocomplete"])
+        self.assertEqual([r["title"] for r in rows], ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
+        self.assertEqual(rows[0]["variables"]["project"], self.roots["payments-api"])
+        self.assertEqual(rows[0]["arg"], "fix it")
+        self.assertEqual(rows[0]["variables"]["model"], "claude-sonnet-5-5")
+
+    def test_tab_on_a_thread_opens_its_view_with_the_message(self):
+        row = next(r for r in self.rows("fix it !sonnet") if r["title"] == "Add partial refunds")
+        view = self.rows(row["autocomplete"])
+        self.assertEqual(view[0]["title"], "Send to Add partial refunds")
+        self.assertEqual(view[0]["arg"], "fix it")
+        self.assertEqual(view[0]["variables"]["model"], "claude-sonnet-5-5")
+        self.assertEqual(view[1]["subtitle"], "Latest reply. ⌘L shows all of it")
+
+    def test_a_thread_title_with_the_separator_stays_out_of_the_message(self):
+        def change(threads):
+            threads[self.roots["payments-api"]][0]["title"] = "Refunds ▸ partial"
+            return threads
+        self.edit_threads(change)
+        row = next(r for r in self.rows("") if r["title"] == "Refunds ▸ partial")
+        self.assertEqual(self.rows(f"{row['autocomplete']}ship it")[0]["arg"], "ship it")
 
     def test_a_repo_not_in_t3_is_added_when_picked(self):
         row = next(r for r in self.rows("deploy @kube") if r["title"] == "kubernetes-charts")
         self.assertEqual(row["variables"]["new_project"], "1")
         self.assertEqual(row["arg"], "deploy")
-
-    def test_a_project_name_lists_new_thread_then_its_threads(self):
-        titles = [r["title"] for r in self.rows("fix it @pay")]
-        self.assertEqual(titles, ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
-        self.assertEqual(self.rows("fix it @pay")[0]["variables"]["project"], self.roots["payments-api"])
 
     def test_name_matches_threads_too(self):
         titles = [r["title"] for r in self.rows("x @stripe")]
@@ -76,6 +112,12 @@ class Tokens(DemoCase):
 
     def test_effort_alone_on_new_thread_uses_t3s_default(self):
         self.assertEqual(self.rows("go !max")[0]["variables"]["model"], "claude-opus-5-5")
+
+    def test_effort_with_no_model_to_change_sends_without_one(self):
+        (self.demo / "t3-home" / "userdata" / "settings.json").unlink()
+        first = self.rows("go !high")[0]
+        self.assertEqual(first["arg"], "go")
+        self.assertNotIn("model", first["variables"])
 
     def test_a_hidden_model_stays_in_the_message(self):
         row = self.rows("try !claude-sonnet-5")[0]
@@ -101,10 +143,10 @@ class Search(DemoCase):
 class PullRequests(DemoCase):
     def test_a_thread_shows_its_open_pull_request_and_ctrl_opens_it(self):
         row = next(r for r in self.rows("x") if r["title"] == "Add partial refunds")
-        self.assertIn("PR #42 open", row["subtitle"])
-        self.assertEqual(row["mods"]["ctrl"]["variables"], {"action": "open_url", "url": "https://github.com/acme/payments-api/pull/42"})
+        self.assertIn("PR #41 open", row["subtitle"])
+        self.assertEqual(row["mods"]["ctrl"]["variables"], {"action": "open_url", "url": "https://github.com/acme/payments-api/pull/41"})
         self.run_sh("", **row["mods"]["ctrl"]["variables"])
-        self.assertIn("open https://github.com/acme/payments-api/pull/42", self.commands())
+        self.assertIn("open https://github.com/acme/payments-api/pull/41", self.commands())
 
     def test_a_thread_with_no_pull_request_has_no_ctrl_key(self):
         row = next(r for r in self.rows("x") if r["title"] == "Fix flaky checkout test")
@@ -113,13 +155,14 @@ class PullRequests(DemoCase):
 
 class Settings(DemoCase):
     def test_window_mode_opens_the_window_with_the_message(self):
-        rows = self.t3_and_its_background_jobs("don't break it", mode="window", alfred_workflow_bundleid="demo.bundle")
+        rows = self.rows("don't break it", mode="window", alfred_workflow_bundleid="demo.bundle")
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["arg"], "don't break it")
         self.assertEqual(rows[0]["variables"], {"action": "window"})
         self.assertIn('run trigger "window"', self.commands())
         self.assertIn("demo.bundle", self.commands())
         self.assertIn("don't break it", self.commands())
+        self.assertEqual(self.t3_calls(), [])
 
     def test_window_mode_opens_the_window_at_most_once_every_2_seconds(self):
         marker = self.snapshot.parent / "window-opened"
@@ -127,24 +170,19 @@ class Settings(DemoCase):
         marker.touch()
         just_now = time.time()
         os.utime(marker, (just_now, just_now + 60))
-        self.t3_and_its_background_jobs("second", mode="window")
+        self.rows("second", mode="window")
         self.assertNotIn('run trigger "window"', self.commands())
 
         os.utime(marker, (just_now - 3, just_now - 3))
-        self.t3_and_its_background_jobs("third", mode="window")
+        self.rows("third", mode="window")
         self.assertIn("third", self.commands())
-
-    def test_enter_in_window_mode_opens_the_window_with_the_message(self):
-        self.run_sh("fix it", action="window", alfred_workflow_bundleid="demo.bundle")
-        self.assertIn('run trigger "window"', self.commands())
-        self.assertIn("fix it", self.commands())
-        self.assertEqual(self.t3_calls(), [])
 
     def test_threads_off(self):
         self.assertEqual([r["title"] for r in self.rows("hi", show_threads="0")], ["New thread"])
 
     def test_repo_search_off(self):
-        titles = [r["title"] for r in self.rows("x @", repo_search="0")]
+        self.assertIn("kubernetes-charts", [r["title"] for r in self.rows("x @kube")])
+        titles = [r["title"] for r in self.rows("x @kube", repo_search="0")]
         self.assertNotIn("kubernetes-charts", titles)
 
     def test_threads_shown(self):
@@ -181,7 +219,6 @@ class Cache(DemoCase):
         self.assertNotIn("A thread made after the snapshot", [r["title"] for r in stale["items"]])
         self.assertEqual(stale["rerun"], 0.5)
 
-        self.wait_for_refresh()
         fresh = self.t3("hi")
         self.assertIn("A thread made after the snapshot", [r["title"] for r in fresh["items"]])
         self.assertNotIn("rerun", fresh)

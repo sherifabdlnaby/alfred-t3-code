@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Clean build artifacts"
+#MISE description="Remove build/"
 set -euo pipefail
 rm -rf build/
 echo "Cleaned build artifacts"

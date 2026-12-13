@@ -1,29 +1,12 @@
 # Contributing
 
-Thanks for your interest in contributing! Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before getting started.
+Read the [Code of Conduct](CODE_OF_CONDUCT.md) first.
 
-## How to Contribute
+## Development setup
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+See the [README's Development section](../README.md#development).
 
-## Development Setup
-
-This project uses [mise](https://mise.jdx.dev/) for tooling.
-
-```bash
-mise run setup                 # install tools and git hooks
-mise run check                 # lint / format / validate (add --fix to auto-fix)
-mise run test                  # tests against made-up T3 data (macOS)
-mise run bench                 # timings, with and without the cache
-mise run build                 # zip the .alfredworkflow
-mise run clean                 # remove build/
-```
-
-## Pull Requests
+## Pull requests
 
 - Keep changes focused and atomic
 - Use descriptive PR titles (they feed into release notes)
@@ -31,4 +14,4 @@ mise run clean                 # remove build/
   - `major` / `minor` / `patch`: semver bump
   - `skip-release`: merge without tagging (CI, docs-only, chore)
 - Category labels (`feature`, `bug`, `docs`, `ci`, …) group the generated release notes; the autolabeler applies many of them from the title/files
-- Unlabeled merges fall back to `minor` (the gate fails on the PR so this is the escape hatch, not the happy path)
+- The bump gate fails a PR that has no bump label. If someone merges it anyway, the release cuts a `minor`.

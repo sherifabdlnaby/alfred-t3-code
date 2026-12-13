@@ -1,20 +1,23 @@
 #!/bin/bash
-# Runs the row picked in t3.js or the Alfred UI with the message in $1, from environment variables: $action (start,
-# send, open, open_url, window), $project or $thread, $new_project, $worktree, $provider, $model, $model_options (k=v,k=v),
-# $url and $open.
+# Runs the action of the row picked in t3.js or the Alfred UI. $1 is the message; the row's variables come in as
+# environment variables.
 # shellcheck disable=SC2154 # Alfred passes the row's variables and Configure Workflow values as environment
 
 t3="${T3_BIN:-$HOME/.local/bin/t3}"
+t3="${t3/#\~/$HOME}"
+[[ -n $T3CODE_HOME ]] && export T3CODE_HOME="${T3CODE_HOME/#\~/$HOME}"
 
 notify() {
   [[ $notifications == 0 ]] && return
   osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "$2"
 }
 
-# Shows t3's own reason (the line after its ERROR heading) when there is one, else the hint in $3.
+# Shows t3's own reason when there is one, else the hint in $3. A usage error puts the reason under an ERROR heading;
+# other errors are one line.
 fail() {
   printf '%s\n' "$2" >&2
   reason=$(printf '%s\n' "$2" | awk '/^ERROR/ { getline; sub(/^ +/, ""); print; exit }')
+  [[ -z $reason ]] && reason=$(printf '%s\n' "$2" | head -n 1)
   osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "${reason:-$3}"
   exit 1
 }
@@ -32,28 +35,30 @@ fi
 
 case $action in
   start)
+    errors=$(mktemp)
+    trap 'rm -f "$errors"' EXIT
     if [[ -n $new_project ]]; then
       out=$("$t3" project add "$project" 2>&1) ||
-        fail "Could not add the T3 project" "$out" "Check that T3 Code is running, then try again."
+        fail "Can't add the project" "$out" "Check that T3 Code is running, then try again."
     fi
     args=(--json --generate-title "${model_args[@]}")
     if [[ -n $worktree ]]; then
       base=$(git -C "$project" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null) ||
-        fail "Could not start T3 thread" "" "This project has no remote default branch. Start the thread without ⌘."
+        fail "Can't start the thread" "" "This project has no remote default branch. Start the thread without ⌘."
       args+=(--worktree "$base")
     fi
-    out=$("$t3" thread start "${args[@]}" "$project" "$1" 2>&1) ||
-      fail "Could not start T3 thread" "$out" "Check that T3 Code is running, then try again."
+    out=$("$t3" thread start "${args[@]}" -- "$project" "$1" 2>"$errors") ||
+      fail "Can't start the thread" "$(<"$errors")" "Check that T3 Code is running, then try again."
     thread=$(printf '%s' "$out" | plutil -extract threadId raw -o - -)
     title="Thread started in $project_title"
     ;;
   send)
     if ((${#model_args[@]})); then
       out=$("$t3" thread configure "${model_args[@]}" "$thread" 2>&1) ||
-        fail "Could not switch the thread's model" "$out" "Check the !model and !effort tokens, then try again."
+        fail "Can't change the model" "$out" "Check the !model and !effort tokens, then try again."
     fi
-    out=$("$t3" thread send --json "$thread" "$1" 2>&1) ||
-      fail "Could not send to T3 thread" "$out" "Check that T3 Code is running, then try again."
+    out=$("$t3" thread send --json -- "$thread" "$1" 2>&1) ||
+      fail "Can't send the message" "$out" "Check that T3 Code is running, then try again."
     title="Sent to $thread_title"
     ;;
   open)
