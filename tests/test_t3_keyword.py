@@ -43,6 +43,11 @@ class Picker(DemoCase):
         self.assertEqual(row["variables"]["new_project"], "1")
         self.assertEqual(row["arg"], "deploy")
 
+    def test_a_project_name_lists_new_thread_then_its_threads(self):
+        titles = [r["title"] for r in self.rows("fix it @pay")]
+        self.assertEqual(titles, ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
+        self.assertEqual(self.rows("fix it @pay")[0]["variables"]["project"], self.roots["payments-api"])
+
     def test_name_matches_threads_too(self):
         titles = [r["title"] for r in self.rows("x @stripe")]
         self.assertEqual(titles, ["Upgrade the Stripe SDK"])

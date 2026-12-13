@@ -1,6 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: shows the selected row ($1, its ref) in the preview. A thread shows its latest messages, yours quoted.
-// $2 is the project in the drop-down, for the New thread row.
 
 ObjC.import("stdlib");
 
@@ -16,7 +15,6 @@ function run(argv) {
   }
 
   const thread = ref.kind === "thread";
-  if (ref.kind === "new") Object.assign(ref, { heading: "New thread", where: `in ${argv[1] || "the project on the right"}` });
   const label = thread ? ref.status : ref.kind === "folder" ? "New project" : "New thread";
   return JSON.stringify({
     update: {
