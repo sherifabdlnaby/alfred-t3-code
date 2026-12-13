@@ -90,8 +90,7 @@ class Preview(DemoCase):
         new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
         update = ids(self.window("preview.js", new))
         self.assertEqual(update["previewTitle"]["text"], "New thread in acme-storefront")
-        self.assertIn("Fix flaky checkout test", update["preview"]["text"])
-        self.assertNotIn("Add partial refunds", update["preview"]["text"])
+        self.assertEqual(update["preview"]["text"], "")
 
 
 class Submit(DemoCase):

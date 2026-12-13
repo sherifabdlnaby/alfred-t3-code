@@ -49,10 +49,6 @@
   },
   "window": {
     "title": "T3 Code",
-    "size": {
-      "width": 980,
-      "height": 600
-    },
     "padding": 0,
     "root": {
       "type": "view",
@@ -175,6 +171,9 @@
         "{file:components/preview.json}",
         "{file:components/footer.json}"
       ]
+    },
+    "size": {
+      "height": 520
     }
   }
 }
