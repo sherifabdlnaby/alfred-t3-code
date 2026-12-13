@@ -38,12 +38,14 @@ function run(argv) {
   }
 
   if (msg.name !== null) {
-    const found = matchName({ projects, folders, threads }, msg.name);
-    const rows = [
-      ...found.projects.map((p) => projectRow(p, msg, models)),
-      ...found.folders.map((f) => folderRow(f, msg, models)),
-      ...found.threads.map((t) => threadRow(t, msg, models)),
-    ].slice(0, MATCHES);
+    const rows = matchName({ projects, folders, threads }, msg.name)
+      .map(({ type, item }) => {
+        if (type === "folder") return folderRow(item, msg, models);
+        if (type === "thread") return threadRow(item, msg, models);
+        const row = projectRow(item, msg, models);
+        return msg.name ? { ...row, title: `New thread in ${row.title}` } : row;
+      })
+      .slice(0, MATCHES);
     return output(rows.length ? rows : [{ title: `Nothing matches @${msg.name}`, subtitle: "Try another name", valid: false }]);
   }
 

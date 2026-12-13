@@ -44,7 +44,7 @@
             }
           },
           "type": "label",
-          "text": "↩ Send    ⌘↩ Worktree    ⌥↩ Send and open    ⌘O Open in T3",
+          "text": "↩ Send    ⌘↩ Worktree    ⌥↩ Send and open    ⇥ Project    ⌘O Open in T3",
           "colour": "tertiaryLabelColor",
           "font": {
             "size": "small"
