@@ -1,6 +1,6 @@
 ---
 name: retest
-description: Re-test the workflow against the installed T3 Code, Alfred and macOS, and update "Tested with" in the README.
+description: Re-test the workflow against the installed T3 Code, Alfred and macOS, and update the tested versions in the README.
 disable-model-invocation: true
 metadata:
   version: "0.1.0"
@@ -8,7 +8,7 @@ metadata:
 
 # retest
 
-Prove the workflow still works with what is installed now, then record it. The README's "Tested with" table changes only when every step passes.
+Prove the workflow still works with what is installed now, then record it. The README's "Tested with" line changes only when every step passes.
 
 Commands here are the usual call, not the tools' full surface; read `--help` when one does not fit.
 
@@ -30,7 +30,7 @@ Commands here are the usual call, not the tools' full surface; read `--help` whe
 
 5. **Real data.** `mise run bench`. Its "real" table runs the scripts against the installed T3 Code; a failure or a run that returns no projects is a failure. Note the cached `t3` time in the report.
 
-6. **Record.** All passed: update the README's "Tested with" table from `build/versions.txt` and today's date. A failure: leave the table, and report the step, the version that changed, and what broke.
+6. **Record.** All passed: update the versions in the README's "Tested with" line from `build/versions.txt`. A failure: leave the line, and report the step, the version that changed, and what broke.
 
 Do not commit; report the diff.
 
