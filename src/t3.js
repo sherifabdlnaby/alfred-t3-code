@@ -2,7 +2,7 @@
 // Alfred Script Filter for T3 Code. The typed text is a message (see parseMessage in shared.js); a project row
 // starts a new thread with it, a thread row sends it to that thread. "@<name>" lists every matching project,
 // thread and repo. A bare "@" (Tab on "New thread") lists the projects, then the threads; Tab on a project lists
-// its threads. "<key> <title> ▸ <text>" is one thread's view.
+// its threads. "<key> <title> ▸ <text>" is one thread's view. With the mode setting on "window", it opens the window.
 
 ObjC.import("stdlib");
 
@@ -16,6 +16,15 @@ const MATCHES = 30;
 
 function run(argv) {
   const query = (argv[0] || "").trim();
+  if (setting("mode", "bar") === "window") {
+    // The trigger closes a window that is open, so the keystrokes typed before Alfred's bar closes must not repeat it.
+    const opened = `${cacheDir()}/window-opened`;
+    if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > 2) {
+      const message = `'${query.replace(/'/g, "'\\''")}'`;
+      app.doShellScript(`mkdir -p '${cacheDir()}'; touch '${opened}'; (action=window ./run.sh ${message} >/dev/null 2>&1 &)`);
+    }
+    return output([{ title: "Opening the T3 Code window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
+  }
   let projects, threads, folders, models;
   try {
     ({ projects, threads, folders, models } = readSnapshot(root));

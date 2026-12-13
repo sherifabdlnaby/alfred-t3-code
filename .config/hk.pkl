@@ -28,7 +28,7 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
     check = "hk validate --deny-warnings"
   }
 
-  // Shell scripts: the workflow's run.sh and open-window.sh, and the mise file tasks.
+  // Shell scripts: the workflow's run.sh and the mise file tasks.
   ["shellcheck"] = Builtins.shellcheck
 
   // Generic file hygiene

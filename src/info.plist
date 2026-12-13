@@ -41,19 +41,6 @@
 				<false/>
 			</dict>
 		</array>
-		<key>A1B2C3D4-0003-4000-8000-000000000003</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>A1B2C3D4-0004-4000-8000-000000000004</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
 		<key>A1B2C3D4-0005-4000-8000-000000000005</key>
 		<array>
 			<dict>
@@ -118,7 +105,7 @@
 				<key>type</key>
 				<integer>8</integer>
 				<key>withspace</key>
-				<true/>
+				<false/>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.input.scriptfilter</string>
@@ -153,57 +140,8 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>alfredfiltersresults</key>
-				<false/>
-				<key>alfredfiltersresultsmatchmode</key>
-				<integer>0</integer>
-				<key>argumenttreatemptyqueryasnil</key>
-				<false/>
-				<key>argumenttrimmode</key>
-				<integer>0</integer>
-				<key>argumenttype</key>
-				<integer>2</integer>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>keyword</key>
-				<string>{var:ui_keyword}</string>
-				<key>queuedelaycustom</key>
-				<integer>3</integer>
-				<key>queuedelayimmediatelyinitially</key>
-				<true/>
-				<key>queuedelaymode</key>
-				<integer>0</integer>
-				<key>queuemode</key>
-				<integer>2</integer>
-				<key>runningsubtext</key>
-				<string></string>
-				<key>script</key>
-				<string></string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string>./open-window.sh</string>
-				<key>subtext</key>
-				<string>Threads, status and replies, with a message box</string>
-				<key>title</key>
-				<string>T3 Code window</string>
-				<key>type</key>
-				<integer>8</integer>
-				<key>withspace</key>
-				<false/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.input.scriptfilter</string>
-			<key>uid</key>
-			<string>A1B2C3D4-0003-4000-8000-000000000003</string>
-			<key>version</key>
-			<integer>3</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
 				<key>launchmode</key>
-				<integer>1</integer>
+				<integer>0</integer>
 				<key>path</key>
 				<string>t3.alfredui</string>
 				<key>stackview</key>
@@ -246,11 +184,11 @@ Start a T3 Code thread, or message an existing one, via the `t3` keyword.
 
 Add `@name` to find any project, thread or repo, and `!sonnet` or `!high` to pick the model and effort.
 
-Alternatively, see every thread's status and messages in a window via the `t3ui` keyword.
+Alternatively, set **Mode** to **T3 Code window** in the Workflow's Configuration: `t3` then opens a window with the same list, the selected thread's messages, and a message box.
 
 ![The T3 Code window](images/window.png)
 
-The keywords, the folders searched for repos, and which parts are on are set in the Workflow's Configuration.</string>
+The Workflow's Configuration sets the keyword, the mode, the folders to search for repos, and which parts are on.</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1B2C3D4-0001-4000-8000-000000000001</key>
@@ -266,13 +204,6 @@ The keywords, the folders searched for repos, and which parts are on are set in 
 			<real>300.0</real>
 			<key>ypos</key>
 			<real>50.0</real>
-		</dict>
-		<key>A1B2C3D4-0003-4000-8000-000000000003</key>
-		<dict>
-			<key>xpos</key>
-			<real>50.0</real>
-			<key>ypos</key>
-			<real>200.0</real>
 		</dict>
 		<key>A1B2C3D4-0004-4000-8000-000000000004</key>
 		<dict>
@@ -304,7 +235,7 @@ The keywords, the folders searched for repos, and which parts are on are set in 
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Type it, then your message. The rows pick where the message goes.</string>
+			<string>Type it, then your message.</string>
 			<key>label</key>
 			<string>Keyword</string>
 			<key>type</key>
@@ -316,41 +247,27 @@ The keywords, the folders searched for repos, and which parts are on are set in 
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<string>t3ui</string>
-				<key>placeholder</key>
-				<string>t3ui</string>
-				<key>required</key>
-				<true/>
-				<key>trim</key>
-				<true/>
+				<string>bar</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>Alfred's bar</string>
+						<string>bar</string>
+					</array>
+					<array>
+						<string>T3 Code window</string>
+						<string>window</string>
+					</array>
+				</array>
 			</dict>
 			<key>description</key>
-			<string>Opens the T3 Code window as soon as you type it.</string>
+			<string>What the keyword opens.</string>
 			<key>label</key>
-			<string>Window keyword</string>
+			<string>Mode</string>
 			<key>type</key>
-			<string>textfield</string>
+			<string>popupbutton</string>
 			<key>variable</key>
-			<string>ui_keyword</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<true/>
-				<key>required</key>
-				<false/>
-				<key>text</key>
-				<string>Turn on the T3 Code window</string>
-			</dict>
-			<key>description</key>
-			<string>Off: the window keyword shows nothing.</string>
-			<key>label</key>
-			<string>Window</string>
-			<key>type</key>
-			<string>checkbox</string>
-			<key>variable</key>
-			<string>window</string>
+			<string>mode</string>
 		</dict>
 		<dict>
 			<key>config</key>

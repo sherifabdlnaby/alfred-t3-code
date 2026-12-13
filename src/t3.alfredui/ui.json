@@ -174,8 +174,7 @@
         "{file:components/list.json}",
         "{file:components/preview.json}",
         "{file:components/footer.json}"
-      ],
-      "background": "windowBackgroundColor"
+      ]
     }
   }
 }

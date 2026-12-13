@@ -19,7 +19,7 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 | `⌥↩` | Start it and open it | Send and open the thread |
 | `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
-`t3ui` opens a window with the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
+With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
 
 You can add these to a message:
 
@@ -34,7 +34,7 @@ Effort and fast mode with no model keep the thread's model, or the project's def
 
 ## Settings
 
-**Configure Workflow** in Alfred Preferences sets the keywords, how many threads to show, the folders to search for repos, and extra model ids for `!name`. It also turns off the parts you don't use: the window, threads, repo search, and notifications.
+**Configure Workflow** in Alfred Preferences sets the keyword, the mode (Alfred's bar or the window), how many threads to show, the folders to search for repos, and extra model ids for `!name`. It also turns off the parts you don't use: threads, repo search, and notifications.
 
 ## How it works
 
