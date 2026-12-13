@@ -14,12 +14,11 @@ function run(argv) {
   }
 
   const thread = ref.kind === "thread";
-  const label = thread ? ref.status : ref.kind === "folder" ? "New project" : "New thread";
   return JSON.stringify({
     update: {
       ids: {
         previewTitle: { text: thread ? ref.title : ref.heading },
-        previewMeta: { text: `●  ${label}  ·  ${thread ? `${ref.project}  ·  ${ref.age}` : ref.where}`, colour: ref.tint },
+        previewMeta: { text: thread ? `${ref.status}  ·  ${ref.age}` : "", colour: ref.tint },
         preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : recentThreads(ref) },
       },
     },
@@ -27,12 +26,11 @@ function run(argv) {
 }
 
 function recentThreads(ref) {
-  if (ref.kind === "folder") return "*Not in T3 Code yet. Starting a thread adds it.*";
+  if (ref.kind === "folder") return "";
   const { projects, threads } = readSnapshot(workflowDir());
   const project = projects.find((p) => p.root === ref.project);
   const recent = threads.filter((t) => t.projectId === project?.projectId).slice(0, 10);
-  if (!recent.length) return "*No threads yet.*";
-  return recent.map((t) => `**${t.title}**  \n${t.status}`).join("\n\n");
+  return recent.map((t) => t.title).join("\n\n");
 }
 
 function messages(ref) {
