@@ -82,10 +82,10 @@ postinstall = "hk install --mise"
 
 # ── 🩺 doctor checks ──────────────────────────────────────────────────────────
 # Prerequisites mise can't install. `mise doctor project` runs them; setup runs it first.
-[doctor.checks.macos]
-description = "macOS with osascript, which runs the workflow's scripts and tests"
-run = "command -v osascript >/dev/null 2>&1"
-hint = "The workflow and its tests run only on macOS. On another OS, mise run check still works."
+# [doctor.checks.example]
+# description = "What must be true"
+# run = "some-probe >/dev/null 2>&1"
+# hint = "How to fix it, then re-run: mise run setup"
 
 # ── ⚙️ settings ───────────────────────────────────────────────────────────────
 [settings]
