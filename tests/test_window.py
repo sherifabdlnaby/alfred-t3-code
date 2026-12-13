@@ -42,7 +42,7 @@ class List(DemoCase):
 
     def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
         rows = {r["title.text"]: r for r in self.rows("", "")}
-        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "#5A9E6F")
+        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "#6EE7B7")
         self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
         self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
 
@@ -98,7 +98,7 @@ class Side(DemoCase):
         self.assertTrue(update["detailStatus"]["text"].startswith("Awaiting Input"))
         self.assertEqual(update["detailModel"]["text"], "fable-5-2")
         self.assertEqual(update["detailPr"]["text"], "#41 open")
-        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "#5A9E6F")
+        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "#6EE7B7")
 
     def test_a_thread_shows_its_provider_logo(self):
         icon = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))["detailModelIcon"]
