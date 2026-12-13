@@ -1,6 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: shows the selected row ($1, its ref) in the preview. A thread shows its latest messages, yours quoted,
-// from the saved preview when there is one (see readPreview in shared.js). A project shows its recent threads.
+// from the saved preview when there is one (see readPreview in shared.js). A project shows only its title.
 
 ObjC.import("stdlib");
 
@@ -19,18 +19,10 @@ function run(argv) {
       ids: {
         previewTitle: { text: thread ? ref.title : ref.heading },
         previewMeta: { text: thread ? `${ref.status}  ·  ${ref.age}` : "", colour: ref.tint },
-        preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : recentThreads(ref) },
+        preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : "" },
       },
     },
   });
-}
-
-function recentThreads(ref) {
-  if (ref.kind === "folder") return "";
-  const { projects, threads } = readSnapshot(workflowDir());
-  const project = projects.find((p) => p.root === ref.project);
-  const recent = threads.filter((t) => t.projectId === project?.projectId).slice(0, 10);
-  return recent.map((t) => t.title).join("\n\n");
 }
 
 function messages(ref) {
