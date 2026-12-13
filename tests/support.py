@@ -33,7 +33,7 @@ class DemoCase(unittest.TestCase):
         while time.time() < deadline:
             try:
                 os.killpg(proc.pid, 0)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):  # PermissionError: the group id now belongs to another user
                 break
             time.sleep(0.05)
         return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
