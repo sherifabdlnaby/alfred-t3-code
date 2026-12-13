@@ -104,6 +104,16 @@ class Side(DemoCase):
         (previews / "t-crash.json").write_text(json.dumps({"updatedAt": ref["updatedAt"], "messages": [{"role": "user", "text": "It crashes."}]}))
         self.assertEqual(ids(self.window("preview.js", json.dumps(ref), "list"))["preview"]["text"], "> It crashes.")
 
+    def test_a_long_message_is_cut_at_a_word(self):
+        ref = json.loads(self.refs()["Crash on launch in iOS 27"])
+        previews = self.snapshot.parent / "previews"
+        previews.mkdir(parents=True, exist_ok=True)
+        long = "word " * 100
+        (previews / "t-crash.json").write_text(json.dumps({"updatedAt": ref["updatedAt"], "messages": [{"role": "assistant", "text": long}]}))
+        text = ids(self.window("preview.js", json.dumps(ref), "list"))["preview"]["text"]
+        self.assertTrue(text.endswith("word…"))
+        self.assertLess(len(text), len(long))
+
     def test_a_thread_shows_its_saved_messages_and_updates_them_in_the_background(self):
         self.build_snapshot()
         thread = json.loads(self.snapshot.read_text())["threads"][0]

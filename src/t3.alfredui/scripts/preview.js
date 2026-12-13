@@ -5,6 +5,7 @@
 ObjC.import("stdlib");
 
 const MESSAGES_SHOWN = 3;
+const MESSAGE_CHARACTERS = 280;
 
 function run(argv) {
   const [refJson, nav] = argv;
@@ -37,7 +38,7 @@ function run(argv) {
       preview: { behaviour: { mode: "replace", scroll: "end" }, text: messages(ref) },
     });
   }
-  return JSON.stringify({ variables: { target: refJson }, update: { ids } });
+  return JSON.stringify({ variables: { target: refJson }, update: { ids, relayout: true } });
 }
 
 function messages(ref) {
@@ -54,7 +55,10 @@ function messages(ref) {
     }
     const all = messages.filter((m) => m.text);
     if (!all.length) return "*No messages yet.*";
-    const shown = all.slice(-MESSAGES_SHOWN).map((m) => (m.role === "user" ? `> ${m.text.replace(/\n/g, "\n> ")}` : m.text));
+    const shown = all.slice(-MESSAGES_SHOWN).map((m) => {
+      const text = m.text.length > MESSAGE_CHARACTERS ? `${m.text.slice(0, MESSAGE_CHARACTERS).replace(/\s+\S*$/, "")}…` : m.text;
+      return m.role === "user" ? `> ${text.replace(/\n/g, "\n> ")}` : text;
+    });
     const more = all.length > MESSAGES_SHOWN ? ["*⋯ Earlier messages are in T3 Code.*"] : [];
     return [...more, ...shown].join("\n\n");
   } catch (e) {
