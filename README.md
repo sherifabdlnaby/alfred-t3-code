@@ -13,7 +13,8 @@ Start [T3 Code][t3code] threads and send messages to them from [Alfred][alfred],
 - [T3 Code][t3code], running, with its `t3` command at `~/.local/bin/t3` (T3 Code installs it there).
 - `git`, for **New project** and for starting a thread in a worktree.
 
-The workflow works with the T3 Code on this Mac only. It does not reach linked environments (`t3 environment list`), because the `t3` commands it uses act on the local T3 Code.
+> [!IMPORTANT]
+> **This Mac only.** The workflow does not reach linked environments (`t3 environment list`, e.g. a cloud machine). The `t3` commands it uses (`thread list`, `thread start`, `thread send`, `project add`) have no option to pick an environment, and T3 Code's database on this Mac holds only this Mac's projects and threads. The local T3 Code server can reach linked environments, but only for clients that sign in with OAuth. Support can come from an environment option in `t3`, or from the workflow signing in to T3 Code.
 
 ### Tested with
 
