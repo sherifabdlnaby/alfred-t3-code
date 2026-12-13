@@ -1,7 +1,6 @@
 // hk.pkl: git hooks for hk. See https://hk.jdx.dev.
-// Both URLs pin the hk version; keep them equal to the hk in mise.toml [tools] and bump them together.
-amends "package://github.com/jdx/hk/releases/download/v2.8.1/hk@2.8.1#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.8.1/hk@2.8.1#/Builtins.pkl"
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
 
 // Repo-wide ignores: committed paths only (.gitignore is already honored). Per-step `exclude` stacks on top.
 // Excludes build artifacts from every step.
@@ -27,6 +26,11 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
     glob = ".config/hk.pkl"
     check = "hk validate --deny-warnings"
   }
+  // A [tools] change without `mise lock` fails here, not later at a locked install in CI.
+  ["mise-lock"] {
+    glob = List("mise.toml", "mise.lock")
+    check = "mise lock --check"
+  }
 
   // Shell scripts: the workflow's run.sh and the mise file tasks.
   ["shellcheck"] = Builtins.shellcheck
@@ -36,8 +40,7 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["trailing_whitespace"] = Builtins.trailing_whitespace
   ["mixed_line_ending"] = Builtins.mixed_line_ending
   ["byte_order_marker"] = Builtins.byte_order_marker
-  // The README demo gif is the one large file we keep on purpose.
-  ["check_added_large_files"] = (Builtins.check_added_large_files) { exclude = List("img/preview.gif") }
+  ["check_added_large_files"] = Builtins.check_added_large_files
   ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
   ["check_case_conflict"] = Builtins.check_case_conflict
   ["check_merge_conflict"] = Builtins.check_merge_conflict

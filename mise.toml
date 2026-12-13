@@ -28,7 +28,7 @@ pinact = "5"        # GitHub Actions pin SHAs
 betterleaks = "1"   # secret scanner
 
 # pre-commit
-hk = "2.8.1" # full MAJOR.MINOR.PATCH pin, must match .config/hk.pkl amends/import URLs
+hk = "2" # hk.pkl imports this hk's own modules (hk:/), so a bump needs no hk.pkl edit
 
 # ── 📏 vars ───────────────────────────────────────────────────────────────────
 [vars]
@@ -82,16 +82,18 @@ postinstall = "hk install --mise"
 
 # ── 🩺 doctor checks ──────────────────────────────────────────────────────────
 # Prerequisites mise can't install. `mise doctor project` runs them; setup runs it first.
-# [doctor.checks.example]
-# description = "What must be true"
-# run = "some-probe >/dev/null 2>&1"
-# hint = "How to fix it, then re-run: mise run setup"
+[doctor.checks.macos]
+description = "macOS with osascript, which runs the workflow's scripts and tests"
+run = "command -v osascript >/dev/null 2>&1"
+hint = "The workflow and its tests run only on macOS. On another OS, mise run check still works."
 
 # ── ⚙️ settings ───────────────────────────────────────────────────────────────
 [settings]
-lockfile = true                     # write/commit mise.lock — REQUIRED before any pin resolves reproducibly
-minimum_release_age = "7d"          # ignore releases <7d old (supply-chain cooldown)
-disable_backends = ["asdf", "vfox"] # resolve only via verified backends
+lockfile = true # write/commit mise.lock — REQUIRED before any pin resolves reproducibly
+# add windows-x64 or linux-x64-musl only when the project runs there
+lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
+minimum_release_age = "7d"                                       # ignore releases <7d old (supply-chain cooldown)
+disable_backends = ["asdf", "vfox"]                              # resolve only via verified backends
 
 # Use `gh` token to overcome github limits, fallback to gcm if gh is not working.
 github.gh_cli_tokens = true
