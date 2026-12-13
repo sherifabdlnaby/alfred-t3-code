@@ -3,7 +3,7 @@
 const SNAPSHOT_FRESH_SECONDS = 5;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
 // the snapshot instead of reading an old one.
-const SNAPSHOT_VERSION = 3;
+const SNAPSHOT_VERSION = 5;
 
 function setting(name, fallback) {
   const value = $.NSProcessInfo.processInfo.environment.objectForKey(name);
@@ -61,12 +61,17 @@ function readSnapshot(root) {
   if (!files.fileExistsAtPath(snapshot)) return build();
 
   if (ageSeconds(snapshot) > SNAPSHOT_FRESH_SECONDS) {
-    // The fresh mtime stops the next callers from starting more rebuilds.
-    app.doShellScript(`touch ${shellQuote(snapshot)}; (${shellQuote(`${root}/data.js`)} refresh >/dev/null 2>&1 &)`);
+    claimRefresh(snapshot);
+    app.doShellScript(`(${shellQuote(`${root}/data.js`)} refresh >/dev/null 2>&1 &)`);
     refreshStarted = true;
   }
   const data = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(snapshot, $.NSUTF8StringEncoding, null).js);
   return data.version === snapshotVersion() ? data : build();
+}
+
+// A fresh mtime makes the snapshot look fresh to the next callers, so they don't start more rebuilds.
+function claimRefresh(snapshot) {
+  $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFileModificationDate: $.NSDate.date }), snapshot, null);
 }
 
 function snapshotVersion() {
@@ -180,8 +185,36 @@ function runFor(msg, base, models) {
   const driver = models?.drivers?.[selection.instanceId] || selection.instanceId;
   const options = [msg.effort && `${EFFORT_OPTION[driver] || "effort"}=${msg.effort}`, msg.fast && "fastMode=true"].filter(Boolean);
   Object.assign(run, { provider: selection.instanceId, model: selection.model, model_options: options.join(",") });
-  const name = selection.model.split("/").pop().replace(/^claude-/, "");
-  return { run, label: [name, msg.effort, msg.fast && "fast"].filter(Boolean).join(" · ") };
+  return { run, label: [modelName(selection), msg.effort, msg.fast && "fast"].filter(Boolean).join(" · ") };
+}
+
+function modelName(selection) {
+  return selection.model.split("/").pop().replace(/^claude-/, "");
+}
+
+function effortOptionIds() {
+  return Object.values(EFFORT_OPTION);
+}
+
+// Alfred UI symbols and colours for a row's status (by statusKey, or "new" and "project") and for a pull request state.
+function statusStyle(key) {
+  return {
+    new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
+    project: { symbol: "folder.fill", tint: "systemPurpleColor" },
+    waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
+    running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
+    failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
+    done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
+    settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
+  }[key];
+}
+
+function pullRequestStyle(state) {
+  return {
+    open: { symbol: "arrow.triangle.pull", tint: "systemGreenColor" },
+    merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
+    closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
+  }[state];
 }
 
 // Relies on data.js sorting projects by newest thread activity, with "No project" last.
@@ -205,4 +238,10 @@ function matchName({ projects, folders, threads }, name) {
     ...repos,
     ...threads.filter((t) => !ids.has(t.projectId) && has(t.title)).map((item) => ({ type: "thread", item })),
   ];
+}
+
+// The Alfred UI window's footer: the keys for the selected row.
+function windowKeys(ref) {
+  if (ref.kind === "thread") return ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR"].filter(Boolean).join("   ");
+  return ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "→ Projects"].join("   ");
 }

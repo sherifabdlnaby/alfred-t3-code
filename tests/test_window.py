@@ -1,4 +1,4 @@
-"""The T3 Code window's scripts (src/t3.alfredui/scripts): the list, the preview, and Enter in the message box."""
+"""The T3 Code window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
 
 import json
 import time
@@ -24,25 +24,6 @@ class List(DemoCase):
     def titles(self, actions):
         return [r["title.text"] for r in ids(actions)["list"]["data"]["src"]]
 
-    def test_tab_lists_projects_then_recent_threads(self):
-        actions = self.window("list.js", "", "", "", "tab")
-        self.assertEqual(actions["variables"]["mode"], "projects")
-        self.assertEqual(self.titles(actions)[:5], ["acme-storefront", "payments-api", "ios-app", "No project", "──────────  Recent threads  ──────────"])
-
-    def test_tab_on_a_project_lists_its_threads_and_tab_goes_back(self):
-        pay = json.dumps({"uid": "project:p-pay", "kind": "project", "project": self.roots["payments-api"]})
-        opened = self.window("list.js", pay, "", "projects", "tab")
-        self.assertEqual(self.titles(opened), ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
-        back = self.window("list.js", "", "", opened["variables"]["mode"], "tab")
-        self.assertEqual(back["variables"]["mode"], "projects")
-        self.assertEqual(ids(back)["list"]["data"]["select"], ids(opened)["list"]["data"]["select"])
-
-    def test_tab_on_a_thread_in_the_projects_goes_back(self):
-        thread = json.dumps({"uid": "thread:t-crash", "kind": "thread"})
-        back = self.window("list.js", thread, "", "projects", "tab")
-        self.assertEqual(back["variables"]["mode"], "")
-        self.assertEqual(self.titles(back)[0], "New thread")
-
     def test_keeps_the_selected_row(self):
         ref = json.dumps({"uid": "thread:t-crash"})
         self.assertEqual(ids(self.window("list.js", ref, ""))["list"]["data"]["select"], "thread:t-crash")
@@ -56,58 +37,135 @@ class List(DemoCase):
 
     def test_no_projects_lists_no_new_thread_row(self):
         self.sql("delete from projection_projects")
-        self.assertEqual(self.rows("", ""), [])
-        self.assertEqual(self.rows("", "", "projects"), [{"uid": "separator", "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": ""}])
+        actions = self.window("list.js", "", "")
+        self.assertEqual(ids(actions)["list"]["data"]["src"], [])
+        self.assertEqual(ids(actions)["notice"]["text"], "No T3 Code projects yet. Add one in T3 Code.")
 
-    def test_footer_counts(self):
-        self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 working  ·  1 awaiting input")
+    def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
+        rows = {r["title.text"]: r for r in self.rows("", "")}
+        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "systemGreenColor")
+        self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
+        self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
 
 
-class Preview(DemoCase):
-    def test_a_thread_shows_its_messages(self):
-        ref = json.dumps({"kind": "thread", "thread": "t-checkout", "title": "Fix flaky checkout test", "status": "Running",
-                          "project": "acme-storefront", "age": "2m ago", "tint": "systemBlueColor"})
-        update = ids(self.window("preview.js", ref))
-        self.assertEqual(update["previewTitle"]["text"], "Fix flaky checkout test")
-        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
+class Projects(DemoCase):
+    def project_refs(self):
+        return {r["title.text"]: r["ref.text"] for r in ids(self.window("projects.js", "load"))["projects"]["data"]["src"]}
 
-    def test_works_when_alfred_passes_no_t3_command(self):
-        home = self.demo / "home"
-        (home / ".local" / "bin").mkdir(parents=True)
-        (home / ".local" / "bin" / "t3").symlink_to(self.env["T3_BIN"])
-        ref = json.dumps({"kind": "thread", "thread": "t-checkout", "title": "x", "status": "Running", "project": "p", "age": "now", "tint": "x"})
-        update = ids(self.window("preview.js", ref, T3_BIN=None, HOME=home))
-        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
+    def test_the_projects_list_shows_every_project_with_none_selected(self):
+        projects = ids(self.window("projects.js", "load"))["projects"]["data"]
+        self.assertEqual([r["title.text"] for r in projects["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
+        self.assertEqual(projects["select"], "")
 
-    def test_a_thread_shows_its_saved_preview_and_updates_it_in_the_background(self):
+    def test_right_arrow_on_new_thread_moves_to_the_projects(self):
+        new = json.dumps({"uid": "new:p-store", "kind": "new"})
+        actions = self.window("projects.js", "enter", "list", new)
+        self.assertEqual(actions["variables"]["nav"], "projects")
+        self.assertTrue(ids(actions)["projects"]["focus"])
+        self.assertEqual(actions["functions"]["ids"]["projects"], "selectfirst")
+
+    def test_right_arrow_on_a_thread_does_nothing(self):
+        self.assertEqual(self.window("projects.js", "enter", "list", json.dumps({"uid": "thread:t-crash", "kind": "thread"})), {})
+
+    def test_a_project_is_the_target_only_while_the_arrows_are_in_its_list(self):
+        ios = self.project_refs()["ios-app"]
+        self.assertEqual(self.window("projects.js", "changed", "projects", ios)["variables"]["target"], ios)
+        self.assertEqual(self.window("projects.js", "changed", "list", ios), {})
+
+    def test_the_thread_list_leaves_the_target_alone_while_the_arrows_are_in_the_projects(self):
+        self.assertEqual(self.window("preview.js", json.dumps({"kind": "thread", "thread": "t-crash"}), "projects"), {})
+
+    def test_enter_on_a_picked_project_starts_a_thread_there(self):
+        update = ids(self.window("submit.js", "fix the build", self.project_refs()["ios-app"], "send"))
+        self.assertEqual(self.t3_calls()[-1][-2:], [self.roots["ios-app"], "fix the build"])
+        self.assertEqual(update["notice"]["text"], "Started a thread in ios-app.")
+
+
+class Side(DemoCase):
+    def refs(self):
+        return {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}
+
+    def test_a_thread_shows_its_details(self):
+        update = ids(self.window("preview.js", self.refs()["Add partial refunds"], "list"))
+        self.assertFalse(update["threadPane"]["hidden"])
+        self.assertTrue(update["projectsPane"]["hidden"])
+        self.assertEqual(update["previewTitle"]["text"], "Add partial refunds")
+        self.assertTrue(update["detailStatus"]["text"].startswith("Awaiting Input"))
+        self.assertEqual(update["detailModel"]["text"], "fable-5-2")
+        self.assertEqual(update["detailEffort"]["text"], "high")
+        self.assertEqual(update["detailPr"]["text"], "#41 open")
+        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "systemGreenColor")
+
+    def test_a_thread_with_no_effort_or_pull_request_hides_them(self):
+        update = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))
+        self.assertTrue(update["detailEffort"]["hidden"])
+        self.assertTrue(update["detailPr"]["hidden"])
+
+    def test_a_thread_shows_its_last_messages_and_says_there_are_more(self):
+        text = ids(self.window("preview.js", self.refs()["Fix flaky checkout test"], "list"))["preview"]["text"]
+        self.assertTrue(text.startswith("*⋯ Earlier messages are in T3 Code.*"))
+        self.assertNotIn("Checkout is flaky again.", text)
+        self.assertIn("> Why does checkout fail on CI?", text)
+
+    def test_a_short_thread_shows_every_message_with_no_more_line(self):
+        ref = json.loads(self.refs()["Crash on launch in iOS 27"])
+        previews = self.snapshot.parent / "previews"
+        previews.mkdir(parents=True, exist_ok=True)
+        (previews / "t-crash.json").write_text(json.dumps({"updatedAt": ref["updatedAt"], "messages": [{"role": "user", "text": "It crashes."}]}))
+        self.assertEqual(ids(self.window("preview.js", json.dumps(ref), "list"))["preview"]["text"], "> It crashes.")
+
+    def test_a_long_message_is_cut_at_a_word(self):
+        ref = json.loads(self.refs()["Crash on launch in iOS 27"])
+        previews = self.snapshot.parent / "previews"
+        previews.mkdir(parents=True, exist_ok=True)
+        long = "word " * 100
+        (previews / "t-crash.json").write_text(json.dumps({"updatedAt": ref["updatedAt"], "messages": [{"role": "assistant", "text": long}]}))
+        text = ids(self.window("preview.js", json.dumps(ref), "list"))["preview"]["text"]
+        self.assertTrue(text.endswith("word…"))
+        self.assertLess(len(text), len(long))
+
+    def test_a_thread_shows_its_saved_messages_and_updates_them_in_the_background(self):
         self.build_snapshot()
         thread = json.loads(self.snapshot.read_text())["threads"][0]
+        ref = json.loads(self.refs()[thread["title"]])
         loads = self.preview_loads()
-        ref = {"kind": "thread", "thread": thread["threadId"], "title": "x", "status": "s", "project": "p", "age": "now", "tint": "x"}
-        self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}))
+        self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}), "list")
         self.assertEqual(self.preview_loads(), loads)
 
-        update = ids(self.window("preview.js", json.dumps({**ref, "updatedAt": "2099-01-01T00:00:00Z"})))
+        update = ids(self.window("preview.js", json.dumps({**ref, "updatedAt": "2099-01-01T00:00:00Z"}), "list"))
         self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
         deadline = time.time() + 10
         while self.preview_loads() == loads and time.time() < deadline:
             time.sleep(0.05)
         self.assertEqual(self.preview_loads(), loads + 1)
 
-    def test_new_thread_names_its_project(self):
-        new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
-        update = ids(self.window("preview.js", new))
-        self.assertEqual(update["previewTitle"]["text"], "New thread in acme-storefront")
-        self.assertEqual(update["preview"]["text"], "")
+    def test_works_when_alfred_passes_no_t3_command(self):
+        home = self.demo / "home"
+        (home / ".local" / "bin").mkdir(parents=True)
+        (home / ".local" / "bin" / "t3").symlink_to(self.env["T3_BIN"])
+        update = ids(self.window("preview.js", self.refs()["Fix flaky checkout test"], "list", T3_BIN=None, HOME=home))
+        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
+
+    def test_new_thread_shows_the_projects_and_the_start_keys(self):
+        update = ids(self.window("preview.js", self.refs()["New thread"], "list"))
+        self.assertTrue(update["threadPane"]["hidden"])
+        self.assertFalse(update["projectsPane"]["hidden"])
+        self.assertIn("⇧⌘↩ Worktree", update["keys"]["text"])
+
+    def test_a_project_row_names_the_project_with_no_details(self):
+        rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", "go @pay"))["list"]["data"]["src"]}
+        update = ids(self.window("preview.js", rows["New thread in payments-api"], "list"))
+        self.assertEqual(update["previewTitle"]["text"], "New thread in payments-api")
+        self.assertTrue(update["detailStatus"]["hidden"])
+        self.assertTrue(update["projectsPane"]["hidden"])
+
+    def test_open_pr_key_shows_only_for_a_thread_with_one(self):
+        refs = self.refs()
+        self.assertIn("⌘P Open PR", ids(self.window("preview.js", refs["Add partial refunds"], "list"))["keys"]["text"])
+        self.assertNotIn("⌘P", ids(self.window("preview.js", refs["Crash on launch in iOS 27"], "list"))["keys"]["text"])
 
 
 class Submit(DemoCase):
-    def test_enter_on_a_project_starts_a_thread_there(self):
-        ios = next(r for r in ids(self.window("list.js", "", "", "projects"))["list"]["data"]["src"] if r["title.text"] == "ios-app")
-        self.window("submit.js", "fix the build", ios["ref.text"], "send")
-        call = self.t3_calls()[-1]
-        self.assertEqual(call[-2:], [self.roots["ios-app"], "fix the build"])
-
     def thread_ref(self, title):
         return next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == title)["ref.text"]
 
@@ -117,13 +175,33 @@ class Submit(DemoCase):
         self.assertEqual(update["notice"]["text"], "Sent to Add partial refunds.")
         self.assertNotIn("display notification", self.commands())
 
-    def test_cmd_enter_on_a_thread_opens_it_and_keeps_the_message(self):
-        update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
+    def test_cmd_enter_on_a_thread_sends_then_opens_it(self):
+        self.window("submit.js", "ship it", self.thread_ref("Crash on launch in iOS 27"), "open")
+        self.assertEqual(self.t3_calls()[-1][-2:], ["t-crash", "ship it"])
         self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
+
+    def test_cmd_enter_with_no_message_only_opens_the_thread(self):
+        self.window("submit.js", "", self.thread_ref("Crash on launch in iOS 27"), "open")
+        self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
+        self.assertEqual(self.t3_calls(), [])
+
+    def test_worktree_key_on_a_thread_sends_nothing(self):
+        update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
         self.assertEqual(update["composer"]["text"], "draft")
         self.assertEqual(self.t3_calls(), [])
 
-    def test_ctrl_enter_opens_the_threads_pull_request(self):
+    def test_send_refreshes_the_list(self):
+        update = ids(self.window("submit.js", "ship it", self.thread_ref("Add partial refunds"), "send"))
+        self.assertEqual(update["list"]["data"]["select"], "thread:t-refunds")
+
+    def test_effort_with_no_model_to_change_says_so(self):
+        (self.demo / "t3-home" / "userdata" / "settings.json").unlink()
+        ref = next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == "New thread")["ref.text"]
+        update = ids(self.window("submit.js", "go !high", ref, "send"))
+        self.assertEqual(update["notice"]["text"], "Add a !model token to set the effort.")
+        self.assertEqual(self.t3_calls(), [])
+
+    def test_cmd_p_opens_the_threads_pull_request(self):
         self.window("submit.js", "", self.thread_ref("Add partial refunds"), "pr")
         self.assertIn("open https://github.com/acme/payments-api/pull/41", self.commands())
 

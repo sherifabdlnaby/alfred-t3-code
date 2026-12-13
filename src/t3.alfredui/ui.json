@@ -31,18 +31,22 @@
     "T3_BIN": {
       "src": "variable",
       "scriptenv": true
+    },
+    "threads_shown": {
+      "src": "variable",
+      "scriptenv": true
     }
   },
   "variables": {
     "selected": "",
-    "mode": ""
+    "target": "",
+    "nav": "list"
   },
   "pulse": {
     "src": "./scripts/list.js",
     "args": [
       "{var:selected}",
-      "{var:query}",
-      "{var:mode}"
+      "{var:query}"
     ],
     "now": false,
     "interval": 2
@@ -59,7 +63,7 @@
           "shortcut": "↑",
           "action": {
             "type": "function",
-            "src": "list",
+            "src": "{var:nav}",
             "args": "selectup"
           }
         },
@@ -67,22 +71,8 @@
           "shortcut": "↓",
           "action": {
             "type": "function",
-            "src": "list",
+            "src": "{var:nav}",
             "args": "selectdown"
-          }
-        },
-        {
-          "shortcut": "⇥",
-          "action": {
-            "type": "script",
-            "src": "./scripts/list.js",
-            "args": [
-              "{var:selected}",
-              "{value:composer.text}",
-              "{var:mode}",
-              "tab"
-            ],
-            "async": true
           }
         },
         {
@@ -91,42 +81,7 @@
             {
               "type": "json",
               "variables": {
-                "message": "{value:composer.text}",
-                "target": "{value:list.selected.ref.text}"
-              },
-              "src": {
-                "update": {
-                  "ids": {
-                    "composer": {
-                      "text": ""
-                    },
-                    "notice": {
-                      "text": "Sending…"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "type": "script",
-              "src": "./scripts/submit.js",
-              "args": [
-                "{var:message}",
-                "{var:target}",
-                "worktree"
-              ],
-              "async": true
-            }
-          ]
-        },
-        {
-          "shortcut": "⌥↩",
-          "action": [
-            {
-              "type": "json",
-              "variables": {
-                "message": "{value:composer.text}",
-                "target": "{value:list.selected.ref.text}"
+                "message": "{value:composer.text}"
               },
               "src": {
                 "update": {
@@ -154,14 +109,59 @@
           ]
         },
         {
-          "shortcut": "⌃↩",
+          "shortcut": "⇧⌘↩",
+          "action": [
+            {
+              "type": "json",
+              "variables": {
+                "message": "{value:composer.text}"
+              },
+              "src": {
+                "update": {
+                  "ids": {
+                    "composer": {
+                      "text": ""
+                    },
+                    "notice": {
+                      "text": "Sending…"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "script",
+              "src": "./scripts/submit.js",
+              "args": [
+                "{var:message}",
+                "{var:target}",
+                "worktree"
+              ],
+              "async": true
+            }
+          ]
+        },
+        {
+          "shortcut": "⌘P",
           "action": {
             "type": "script",
             "src": "./scripts/submit.js",
             "args": [
-              "",
-              "{value:list.selected.ref.text}",
+              "{value:composer.text}",
+              "{var:target}",
               "pr"
+            ]
+          }
+        },
+        {
+          "shortcut": "→",
+          "action": {
+            "type": "script",
+            "src": "./scripts/projects.js",
+            "args": [
+              "enter",
+              "{var:nav}",
+              "{var:target}"
             ]
           }
         }
@@ -169,7 +169,7 @@
       "components": [
         "{file:components/composer.json}",
         "{file:components/list.json}",
-        "{file:components/preview.json}",
+        "{file:components/side.json}",
         "{file:components/footer.json}"
       ]
     },

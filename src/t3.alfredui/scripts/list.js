@@ -1,21 +1,10 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: fills the list and the footer counts. The view is "" (New thread, then threads), "projects" (projects,
-// then threads) or "project:<root>" (one project's threads); "tab" moves between them.
+// Alfred UI: fills the list.
 
 ObjC.import("stdlib");
 
-const STYLES = {
-  new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
-  project: { symbol: "folder.fill", tint: "systemPurpleColor" },
-  waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
-  running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
-  failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
-  done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
-  settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
-};
-
 function run(argv) {
-  const [selected = "", composer = "", currentMode = "", event = ""] = argv;
+  const [selected = "", composer = ""] = argv;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const home = $.getenv("HOME");
@@ -32,17 +21,18 @@ function run(argv) {
   const { projects } = data;
   const threads = data.threads.slice(0, setting("threads_shown", 15));
   const icons = Object.fromEntries(projects.map((p) => [p.projectId, p.icon]));
-  const mode = event === "tab" ? nextMode(currentMode, selected) : currentMode;
   const { name, search } = parseMessage(composer, data.models);
 
   const row = (uid, icon, title, subtitle, style, ref) => ({
     uid,
     "icon.image": icon,
     "title.text": title,
+    "title.tooltip": title,
     "subtitle.text": subtitle,
-    "statusIcon.image": { type: "symbol", src: style.symbol },
-    "statusIcon.contenttintcolour": style.tint,
-    "ref.text": JSON.stringify({ uid, ...ref, tint: style.tint }),
+    "statusIcon.hidden": !style,
+    ...(style && { "statusIcon.image": { type: "symbol", src: style.symbol }, "statusIcon.contenttintcolour": style.tint }),
+    "prIcon.hidden": true,
+    "ref.text": JSON.stringify({ uid, ...ref }),
   });
   const label = (p) => (p.scratch ? "No project" : p.title);
   const where = (p) => (p.scratch ? "No project" : p.root.replace(home, "~"));
@@ -54,17 +44,26 @@ function run(argv) {
       heading: `New thread in ${label(p)}`,
       where: where(p),
     });
-  const separator = { uid: "separator", "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
+  const separator = {
+    uid: "separator",
+    "icon.image": null,
+    "title.text": "Recent threads",
+    "title.colour": "tertiaryLabelColor",
+    "subtitle.text": "",
+    "statusIcon.hidden": true,
+    "prIcon.hidden": true,
+    "ref.text": "",
+  };
   const folderRow = (f) =>
-    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, STYLES.new, {
+    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, statusStyle("new"), {
       kind: "folder",
       project: f.root,
       title: f.folder,
       heading: `New project: ${f.folder}`,
       where: f.root.replace(home, "~"),
     });
-  const threadRow = (t) =>
-    row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, [t.projectTitle, ago(t.updatedAt), pullRequestLabel(t)].filter(Boolean).join(" · "), STYLES[t.statusKey], {
+  const threadRow = (t) => ({
+    ...row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, statusStyle(t.statusKey), {
       kind: "thread",
       thread: t.threadId,
       title: t.title,
@@ -72,27 +71,20 @@ function run(argv) {
       project: t.projectTitle,
       age: ago(t.updatedAt),
       updatedAt: t.updatedAt,
+      statusKey: t.statusKey,
+      model: modelName(t.modelSelection),
+      effort: t.effort,
       pullRequest: t.pullRequest?.url,
-    });
+      pullRequestNumber: t.pullRequest?.number,
+      pullRequestState: t.pullRequest?.state,
+    }),
+    ...(t.pullRequest && pullRequestIcon(pullRequestStyle(t.pullRequest.state))),
+  });
+  const pullRequestIcon = (style) => ({ "prIcon.hidden": false, "prIcon.image": { type: "symbol", src: style.symbol }, "prIcon.contenttintcolour": style.tint });
 
   let rows;
   let select = parseRef(selected).uid;
-  const projectOf = (view) => projects.find((p) => view.startsWith("project:") && p.root === view.slice("project:".length));
-  const opened = projectOf(mode);
-  if (opened) {
-    rows = [
-      projectRow(opened, "project", `New thread in ${label(opened)}`, where(opened), STYLES.new),
-      ...data.threads.filter((t) => t.projectId === opened.projectId).map(threadRow),
-    ];
-    if (event === "tab") select = `project:${opened.projectId}`;
-  } else if (mode === "projects") {
-    rows = [
-      ...projects.map((p) => projectRow(p, "project", label(p), `${where(p)} · ⇥ its threads`, STYLES.project)),
-      separator,
-      ...threads.map(threadRow),
-    ];
-    if (event === "tab" && projects.length) select = `project:${(projectOf(currentMode) || projects[0]).projectId}`;
-  } else if (search !== null) {
+  if (search !== null) {
     const byId = Object.fromEntries(data.threads.map((t) => [t.threadId, t]));
     rows = searchThreads(search)
       .filter((hit) => byId[hit.threadId])
@@ -101,19 +93,15 @@ function run(argv) {
     rows = matchName(data, name).flatMap(({ type, item }, i, all) => {
       if (type === "folder") return [folderRow(item)];
       if (type === "thread") return [...(!name && all[i - 1]?.type === "project" ? [separator] : []), threadRow(item)];
-      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), STYLES.new)];
+      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), statusStyle("new"))];
     });
   } else {
     const last = lastProject(projects);
-    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · ⇥ other projects`, STYLES.new)] : []), ...threads.map(threadRow)];
+    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · → other projects`, statusStyle("new"))] : []), ...threads.map(threadRow)];
   }
 
-  const count = (key) => data.threads.filter((t) => t.statusKey === key).length;
-  const waiting = count("waiting");
-  const running = count("running");
-  const notice = [running && `${running} working`, waiting && `${waiting} awaiting input`].filter(Boolean).join("  ·  ");
+  const notice = projects.length ? "" : "No T3 Code projects yet. Add one in T3 Code.";
   return JSON.stringify({
-    variables: { mode },
     update: {
       ids: {
         list: { data: { type: "basic", src: rows, select } },
@@ -121,12 +109,6 @@ function run(argv) {
       },
     },
   });
-}
-
-function nextMode(mode, selected) {
-  if (mode === "" || mode.startsWith("project:")) return "projects";
-  const ref = parseRef(selected);
-  return ref.kind === "project" ? `project:${ref.project}` : "";
 }
 
 function parseRef(text) {

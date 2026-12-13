@@ -31,24 +31,26 @@
           "id": "notice",
           "type": "label",
           "text": "",
-          "colour": "labelColor",
+          "colour": "secondaryLabelColor",
           "font": {
             "size": "small"
           }
         },
         {
           "constraints": {
-            "region": "right",
+            "region": "centre",
             "insets": {
               "right": 8
             }
           },
+          "id": "keys",
           "type": "label",
-          "text": "↩ Send    ⌥↩ Send and open    ⌘↩ Open thread or worktree    ⌃↩ Open PR    ⇥ Projects",
-          "colour": "labelColor",
+          "text": "↩ Send   ⌘↩ Send and open   ⇥ Projects",
+          "colour": "secondaryLabelColor",
           "font": {
             "size": "small"
-          }
+          },
+          "textalign": "right"
         }
       ]
     }

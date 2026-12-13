@@ -74,6 +74,14 @@
                 "size": 12,
                 "position": "centre"
               },
+              "id": "prIcon",
+              "type": "imageview"
+            },
+            {
+              "constraints": {
+                "size": 12,
+                "position": "centre"
+              },
               "id": "statusIcon",
               "type": "imageview"
             },
@@ -87,7 +95,8 @@
               "type": "label",
               "hidden": true
             }
-          ]
+          ],
+          "spacing": 6
         }
       ]
     },
@@ -125,7 +134,10 @@
       "action": {
         "type": "script",
         "src": "./scripts/preview.js",
-        "args": "{value:list.selected.ref.text}",
+        "args": [
+          "{value:list.selected.ref.text}",
+          "{var:nav}"
+        ],
         "variables": {
           "selected": "{value:list.selected.ref.text}"
         },

@@ -10,7 +10,7 @@
       "id": "composer",
       "type": "textfield",
       "text": "{var:query}",
-      "placeholder": "Message…   ⇥ projects",
+      "placeholder": "Message…   → pick a project, or type @name",
       "font": {
         "size": 24,
         "weight": "light"
@@ -26,8 +26,7 @@
             {
               "type": "json",
               "variables": {
-                "message": "{value:composer.text}",
-                "target": "{value:list.selected.ref.text}"
+                "message": "{value:composer.text}"
               },
               "src": {
                 "update": {
@@ -61,8 +60,7 @@
             "src": "./scripts/list.js",
             "args": [
               "{var:selected}",
-              "{value:composer.text}",
-              "{var:mode}"
+              "{value:composer.text}"
             ],
             "variables": {
               "query": "{value:composer.text}"

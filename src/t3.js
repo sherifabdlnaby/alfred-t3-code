@@ -1,6 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred Script Filter for T3 Code. The query is a message for parseMessage in shared.js; "<key> <title> ▸ <text>",
-// which Tab on a thread writes, is that thread's view.
+// Alfred Script Filter for T3 Code.
 
 ObjC.import("stdlib");
 
@@ -32,9 +31,11 @@ function run(argv) {
   if (!setting("show_threads", true)) threads = [];
   if (!setting("repo_search", true)) folders = [];
 
-  const picked = threads.find((t) => query.startsWith(`${key(t)} ${t.title}${SEPARATOR.trimEnd()}`));
+  const picked = threads.find((t) => query.startsWith(`${key(t)} `) && query.includes(SEPARATOR.trimEnd()));
   if (picked) {
-    const text = query.slice(`${key(picked)} ${picked.title}${SEPARATOR.trimEnd()}`.length);
+    const written = `${key(picked)} ${picked.title}${SEPARATOR.trimEnd()}`;
+    // Tab wrote the title the thread had then; T3 Code may have renamed it since.
+    const text = query.startsWith(written) ? query.slice(written.length) : query.slice(query.indexOf(SEPARATOR.trimEnd()) + SEPARATOR.trimEnd().length);
     return output(threadView(picked, parseMessage(text, models), models));
   }
 
@@ -73,7 +74,10 @@ function run(argv) {
     return output(rows.length ? rows : [{ title: `Nothing matches @${msg.name}`, valid: false }]);
   }
 
-  if (!projects.length) return output([{ title: "No T3 Code projects yet", subtitle: "Add a project in T3 Code, or type @ and a repo name", valid: false }]);
+  if (!projects.length) {
+    const how = folders.length ? "Add a project in T3 Code, or type @ and a repo name" : "Add a project in T3 Code";
+    return output([{ title: "No T3 Code projects yet", subtitle: how, valid: false }]);
+  }
   return output([
     { ...projectRow(lastProject(projects), msg, models, true), autocomplete: query ? `${query} @` : "@" },
     ...threads.slice(0, setting("threads_shown", 15)).map((t) => threadRow(t, msg, models)),

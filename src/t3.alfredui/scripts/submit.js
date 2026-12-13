@@ -18,13 +18,14 @@ function run(argv) {
   }
 
   if (mode === "pr") {
-    if (!ref.pullRequest) return notice("⌃↩ opens a thread's pull request. Pick a thread that has one.");
+    if (!ref.pullRequest) return notice("⌘P opens a thread's pull request. Pick a thread that has one.");
     runSh({ action: "open_url", url: ref.pullRequest }, "");
     return "";
   }
-  if (mode === "worktree" && ref.kind === "thread") {
+  if (mode === "worktree" && ref.kind === "thread") return notice("⇧⌘↩ starts a thread in a new worktree. Pick New thread or a project.", composer);
+  if (mode === "open" && ref.kind === "thread" && !composer.trim()) {
     runSh({ action: "open", thread: ref.thread }, "");
-    return notice("", composer);
+    return notice("");
   }
 
   let data;
@@ -53,7 +54,9 @@ function run(argv) {
     ref.kind === "thread"
       ? data.threads.find((t) => t.threadId === ref.thread)?.modelSelection
       : data.projects.find((p) => p.root === ref.project)?.modelSelection;
-  Object.assign(env, runFor(msg, base || data.models.default, data.models).run, { notifications: "0" });
+  const { run } = runFor(msg, base || data.models.default, data.models);
+  if ((msg.effort || msg.fast) && !run.model) return notice("Add a !model token to set the effort.", composer);
+  Object.assign(env, run, { notifications: "0" });
 
   try {
     runSh(env, msg.text);
@@ -66,8 +69,9 @@ function run(argv) {
   try {
     app.doShellScript(`${shellQuote(`${root}/data.js`)} >/dev/null`);
     const refreshed = JSON.parse(app.doShellScript(`${shellQuote(`${root}/t3.alfredui/scripts/list.js`)} ${shellQuote(refJson)}`));
-    refreshed.variables.query = "";
+    refreshed.variables = { query: "", nav: "list" };
     refreshed.update.ids.notice = { text: done };
+    refreshed.functions = { ids: { projects: "selectnone" } };
     return JSON.stringify(refreshed);
   } catch (e) {
     return notice(done);

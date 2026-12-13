@@ -55,6 +55,16 @@ function savePreviews(threads) {
   });
 }
 
+// The t3 CLI does not report a thread's effort; T3 Code's state database has it for threads that set one.
+function threadEfforts() {
+  const sql = "select thread_id, model_selection_json from projection_threads where model_selection_json like '%options%'";
+  const rows = JSON.parse(app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]");
+  const ids = effortOptionIds();
+  return Object.fromEntries(
+    rows.map((r) => [r.thread_id, (JSON.parse(r.model_selection_json).options || []).find((o) => ids.includes(o.id))?.value]).filter(([, v]) => v),
+  );
+}
+
 function load(cache) {
   const sql =
     "select project_id, title, workspace_root, updated_at, default_model_selection_json from projection_projects " +
@@ -64,6 +74,7 @@ function load(cache) {
   );
 
   const titles = Object.fromEntries(rows.map((p) => [p.project_id, p.title]));
+  const efforts = threadEfforts();
   // One file per project: parallel writes into one pipe interleave once an output passes the pipe's atomic size.
   const jobs = rows.map((p, i) => `${t3} thread list --json --project ${shellQuote(p.workspace_root)} > "$dir/${i}" &`).join(" ");
   const lists = app.doShellScript(
@@ -81,6 +92,7 @@ function load(cache) {
       projectId: t.projectId,
       projectTitle: titles[t.projectId],
       modelSelection: { instanceId: t.providerInstanceId, model: t.model },
+      effort: efforts[t.threadId] || "",
       ...statusOf(t),
       settled: t.settled,
       updatedAt: t.updatedAt,
@@ -172,7 +184,7 @@ function pullRequestOf(t) {
   return pr ? { number: pr.number, url: pr.url, state: pr.state } : null;
 }
 
-// T3 Code sidebar words (resolveThreadStatusPill in apps/web/src/components/Sidebar.logic.ts); none when settled.
+// T3 Code sidebar words (resolveThreadStatusPill in apps/web/src/components/Sidebar.logic.ts).
 function statusOf(t) {
   if (t.waitingForInput) return { status: "Awaiting Input", statusKey: "waiting" };
   if (t.status === "running" || t.status === "waiting") return { status: "Working", statusKey: "running" };

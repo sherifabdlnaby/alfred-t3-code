@@ -35,8 +35,8 @@ fi
 
 case $action in
   start)
-    errors=$(mktemp)
-    trap 'rm -f "$errors"' EXIT
+    start_stderr=$(mktemp)
+    trap 'rm -f "$start_stderr"' EXIT
     if [[ -n $new_project ]]; then
       out=$("$t3" project add "$project" 2>&1) ||
         fail "Can't add the project" "$out" "Check that T3 Code is running, then try again."
@@ -47,8 +47,8 @@ case $action in
         fail "Can't start the thread" "" "This project has no remote default branch. Start the thread without ⌘."
       args+=(--worktree "$base")
     fi
-    out=$("$t3" thread start "${args[@]}" -- "$project" "$1" 2>"$errors") ||
-      fail "Can't start the thread" "$(<"$errors")" "Check that T3 Code is running, then try again."
+    out=$("$t3" thread start "${args[@]}" -- "$project" "$1" 2>"$start_stderr") ||
+      fail "Can't start the thread" "$(<"$start_stderr")" "Check that T3 Code is running, then try again."
     thread=$(printf '%s' "$out" | plutil -extract threadId raw -o - -)
     title="Thread started in $project_title"
     ;;

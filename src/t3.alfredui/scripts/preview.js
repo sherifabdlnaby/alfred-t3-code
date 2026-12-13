@@ -1,27 +1,54 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: shows the selected row in the preview. A thread shows its latest messages, the user's quoted.
+// Alfred UI: the right side for the row selected in the thread list. A thread shows its details and latest messages;
+// any other row shows the projects. The row also becomes the target of ↩ and sets the footer keys.
 
 ObjC.import("stdlib");
 
+const MESSAGES_SHOWN = 3;
+const MESSAGE_CHARACTERS = 280;
+const DETAILS = ["detailStatusIcon", "detailStatus", "detailModelIcon", "detailModel", "detailEffortIcon", "detailEffort", "detailPrIcon", "detailPr"];
+
 function run(argv) {
+  const [refJson, nav] = argv;
+  if (nav === "projects") return "{}";
   eval($.NSString.stringWithContentsOfFileEncodingError(`${workflowDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
   let ref;
   try {
-    ref = JSON.parse(argv[0]);
+    ref = JSON.parse(refJson);
   } catch (e) {
-    return JSON.stringify({ update: { ids: { previewTitle: { text: "" }, previewMeta: { text: "" }, preview: { text: "" } } } });
+    return JSON.stringify({ variables: { target: "" }, update: { ids: { threadPane: { hidden: true }, projectsPane: { hidden: false } } } });
   }
 
-  const thread = ref.kind === "thread";
-  return JSON.stringify({
-    update: {
-      ids: {
-        previewTitle: { text: thread ? ref.title : ref.heading },
-        previewMeta: { text: thread ? [ref.status, ref.age].filter(Boolean).join("  ·  ") : "", colour: ref.tint },
-        preview: { behaviour: { mode: "replace", scroll: "end" }, text: thread ? messages(ref) : "" },
-      },
-    },
-  });
+  const ids = { keys: { text: windowKeys(ref) } };
+  if (ref.kind === "new") {
+    Object.assign(ids, { threadPane: { hidden: true }, projectsPane: { hidden: false } });
+  } else if (ref.kind !== "thread") {
+    const hide = Object.fromEntries(DETAILS.map((id) => [id, { hidden: true }]));
+    Object.assign(ids, hide, {
+      threadPane: { hidden: false },
+      projectsPane: { hidden: true },
+      previewTitle: { text: ref.heading },
+      preview: { text: ref.where },
+    });
+  } else {
+    const status = statusStyle(ref.statusKey);
+    const pr = pullRequestStyle(ref.pullRequestState);
+    Object.assign(ids, {
+      threadPane: { hidden: false },
+      projectsPane: { hidden: true },
+      previewTitle: { text: ref.title },
+      detailStatusIcon: { hidden: false, image: { type: "symbol", src: status.symbol }, contenttintcolour: status.tint },
+      detailStatus: { hidden: false, text: [ref.status || "Settled", ref.age].join(" · ") },
+      detailModelIcon: { hidden: false },
+      detailModel: { hidden: false, text: ref.model },
+      detailEffortIcon: { hidden: !ref.effort },
+      detailEffort: { text: ref.effort || "", hidden: !ref.effort },
+      detailPrIcon: { hidden: !pr, ...(pr && { image: { type: "symbol", src: pr.symbol }, contenttintcolour: pr.tint }) },
+      detailPr: { text: pr ? `#${ref.pullRequestNumber} ${ref.pullRequestState}` : "", hidden: !pr },
+      preview: { behaviour: { mode: "replace", scroll: "end" }, text: messages(ref) },
+    });
+  }
+  return JSON.stringify({ variables: { target: refJson }, update: { ids, relayout: true } });
 }
 
 function messages(ref) {
@@ -36,10 +63,14 @@ function messages(ref) {
     } else if (saved.updatedAt !== ref.updatedAt) {
       app.doShellScript(`(${shellQuote(`${workflowDir()}/data.js`)} preview ${shellQuote(ref.thread)} ${shellQuote(ref.updatedAt)} >/dev/null 2>&1 &)`);
     }
-    const shown = messages
-      .filter((m) => m.text)
-      .map((m) => (m.role === "user" ? `> ${m.text.replace(/\n/g, "\n> ")}` : m.text));
-    return shown.length ? shown.join("\n\n") : "*No messages yet.*";
+    const all = messages.filter((m) => m.text);
+    if (!all.length) return "*No messages yet.*";
+    const shown = all.slice(-MESSAGES_SHOWN).map((m) => {
+      const text = m.text.length > MESSAGE_CHARACTERS ? `${m.text.slice(0, MESSAGE_CHARACTERS).replace(/\s+\S*$/, "")}…` : m.text;
+      return m.role === "user" ? `> ${text.replace(/\n/g, "\n> ")}` : text;
+    });
+    const more = all.length > MESSAGES_SHOWN ? ["*⋯ Earlier messages are in T3 Code.*"] : [];
+    return [...more, ...shown].join("\n\n");
   } catch (e) {
     return "*Can't load the messages. Check that T3 Code is running.*";
   }
