@@ -3,7 +3,7 @@
 const SNAPSHOT_FRESH_SECONDS = 5;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
 // the snapshot instead of reading an old one.
-const SNAPSHOT_VERSION = 3;
+const SNAPSHOT_VERSION = 4;
 
 function setting(name, fallback) {
   const value = $.NSProcessInfo.processInfo.environment.objectForKey(name);
@@ -61,12 +61,17 @@ function readSnapshot(root) {
   if (!files.fileExistsAtPath(snapshot)) return build();
 
   if (ageSeconds(snapshot) > SNAPSHOT_FRESH_SECONDS) {
-    // The fresh mtime stops the next callers from starting more rebuilds.
-    app.doShellScript(`touch ${shellQuote(snapshot)}; (${shellQuote(`${root}/data.js`)} refresh >/dev/null 2>&1 &)`);
+    claimRefresh(snapshot);
+    app.doShellScript(`(${shellQuote(`${root}/data.js`)} refresh >/dev/null 2>&1 &)`);
     refreshStarted = true;
   }
   const data = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(snapshot, $.NSUTF8StringEncoding, null).js);
   return data.version === snapshotVersion() ? data : build();
+}
+
+// A fresh mtime makes the snapshot look fresh to the next callers, so they don't start more rebuilds.
+function claimRefresh(snapshot) {
+  $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFileModificationDate: $.NSDate.date }), snapshot, null);
 }
 
 function snapshotVersion() {

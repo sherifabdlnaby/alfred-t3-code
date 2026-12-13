@@ -56,8 +56,10 @@ class List(DemoCase):
 
     def test_no_projects_lists_no_new_thread_row(self):
         self.sql("delete from projection_projects")
-        self.assertEqual(self.rows("", ""), [])
-        self.assertEqual(self.rows("", "", "projects"), [{"uid": "separator", "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": ""}])
+        actions = self.window("list.js", "", "")
+        self.assertEqual(ids(actions)["list"]["data"]["src"], [])
+        self.assertEqual(ids(actions)["notice"]["text"], "No T3 Code projects yet. Add one in T3 Code.")
+        self.assertEqual([r["uid"] for r in self.rows("", "", "projects")], ["separator"])
 
     def test_footer_counts(self):
         self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 working  ·  1 awaiting input")
@@ -121,6 +123,17 @@ class Submit(DemoCase):
         update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
         self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
         self.assertEqual(update["composer"]["text"], "draft")
+        self.assertEqual(self.t3_calls(), [])
+
+    def test_send_refreshes_the_list(self):
+        update = ids(self.window("submit.js", "ship it", self.thread_ref("Add partial refunds"), "send"))
+        self.assertEqual(update["list"]["data"]["select"], "thread:t-refunds")
+
+    def test_effort_with_no_model_to_change_says_so(self):
+        (self.demo / "t3-home" / "userdata" / "settings.json").unlink()
+        ref = next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == "New thread")["ref.text"]
+        update = ids(self.window("submit.js", "go !high", ref, "send"))
+        self.assertEqual(update["notice"]["text"], "Add a !model token to set the effort.")
         self.assertEqual(self.t3_calls(), [])
 
     def test_ctrl_enter_opens_the_threads_pull_request(self):

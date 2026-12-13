@@ -1,5 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: shows the selected row in the preview. A thread shows its latest messages, the user's quoted.
+// Alfred UI: shows the selected row in the preview.
 
 ObjC.import("stdlib");
 

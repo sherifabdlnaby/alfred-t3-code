@@ -172,7 +172,7 @@ function pullRequestOf(t) {
   return pr ? { number: pr.number, url: pr.url, state: pr.state } : null;
 }
 
-// T3 Code sidebar words (resolveThreadStatusPill in apps/web/src/components/Sidebar.logic.ts); none when settled.
+// T3 Code sidebar words (resolveThreadStatusPill in apps/web/src/components/Sidebar.logic.ts).
 function statusOf(t) {
   if (t.waitingForInput) return { status: "Awaiting Input", statusKey: "waiting" };
   if (t.status === "running" || t.status === "waiting") return { status: "Working", statusKey: "running" };

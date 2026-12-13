@@ -31,6 +31,10 @@
     "T3_BIN": {
       "src": "variable",
       "scriptenv": true
+    },
+    "threads_shown": {
+      "src": "variable",
+      "scriptenv": true
     }
   },
   "variables": {
@@ -159,7 +163,7 @@
             "type": "script",
             "src": "./scripts/submit.js",
             "args": [
-              "",
+              "{value:composer.text}",
               "{value:list.selected.ref.text}",
               "pr"
             ]

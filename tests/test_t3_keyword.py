@@ -78,6 +78,18 @@ class Picker(DemoCase):
         self.assertEqual(view[0]["variables"]["model"], "claude-sonnet-5-5")
         self.assertEqual(view[1]["subtitle"], "Latest reply. ⌘L shows all of it")
 
+    def test_the_thread_view_survives_a_rename(self):
+        row = next(r for r in self.rows("") if r["title"] == "Crash on launch in iOS 27")
+
+        def rename(threads):
+            threads[self.roots["ios-app"]][0]["title"] = "iOS 27 launch crash"
+            return threads
+        self.edit_threads(rename)
+        self.build_snapshot()
+        view = self.rows(f"{row['autocomplete']}hello")
+        self.assertEqual(view[0]["variables"]["thread"], "t-crash")
+        self.assertEqual(view[0]["arg"], "hello")
+
     def test_a_thread_title_with_the_separator_stays_out_of_the_message(self):
         def change(threads):
             threads[self.roots["payments-api"]][0]["title"] = "Refunds ▸ partial"

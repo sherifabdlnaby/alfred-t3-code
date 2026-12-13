@@ -1,6 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: fills the list and the footer counts. The view is "" (New thread, then threads), "projects" (projects,
-// then threads) or "project:<root>" (one project's threads); "tab" moves between them.
+// Alfred UI: fills the list and the footer counts.
 
 ObjC.import("stdlib");
 
@@ -111,9 +110,10 @@ function run(argv) {
   const count = (key) => data.threads.filter((t) => t.statusKey === key).length;
   const waiting = count("waiting");
   const running = count("running");
-  const notice = [running && `${running} working`, waiting && `${waiting} awaiting input`].filter(Boolean).join("  ·  ");
+  const counts = [running && `${running} working`, waiting && `${waiting} awaiting input`].filter(Boolean).join("  ·  ");
+  const notice = projects.length ? counts : "No T3 Code projects yet. Add one in T3 Code.";
   return JSON.stringify({
-    variables: { mode },
+    ...(event === "tab" && { variables: { mode } }),
     update: {
       ids: {
         list: { data: { type: "basic", src: rows, select } },
