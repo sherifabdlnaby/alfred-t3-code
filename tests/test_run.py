@@ -39,7 +39,6 @@ class Start(DemoCase):
         settings = {k: v for k, v in alfred_settings().items() if k not in self.env}
         self.run_sh("x", action="start", project=self.roots["ios-app"], project_title="ios-app", **settings)
         call = self.t3_calls()[-1]
-        self.assertNotIn("--wait", call)
         self.assertEqual(call.count("--json"), 1)
 
 
@@ -50,16 +49,6 @@ class Send(DemoCase):
         self.assertEqual(configure[:2], ["thread", "configure"])
         self.assertEqual(send[:2], ["thread", "send"])
         self.assertEqual(send[-2:], ["t-refunds", "x"])
-
-    def test_ask_waits_and_prints_the_reply(self):
-        out = self.run_sh("why?", action="send", thread="t-refunds", thread_title="Add partial refunds", ask="1", print_reply="1")
-        self.assertIn("--wait", self.t3_calls()[-1])
-        self.assertEqual(out.stdout.strip(), "Demo reply.")
-
-    def test_ask_shows_the_reply_in_large_type_and_copies_it(self):
-        self.run_sh("why?", action="send", thread="t-refunds", thread_title="Add partial refunds", ask="1")
-        self.assertIn('run trigger "answer"', self.commands())
-        self.assertIn("pbcopy", self.commands())
 
 
 class Errors(DemoCase):

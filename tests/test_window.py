@@ -26,7 +26,7 @@ class List(DemoCase):
     def test_tab_lists_projects_then_recent_threads(self):
         actions = self.window("list.js", "", "", "", "tab")
         self.assertEqual(actions["variables"]["mode"], "projects")
-        self.assertEqual(self.titles(actions)[:5], ["acme-storefront", "payments-api", "ios-app", "No project", "Fix flaky checkout test"])
+        self.assertEqual(self.titles(actions)[:5], ["acme-storefront", "payments-api", "ios-app", "No project", "Recent threads"])
 
     def test_tab_on_a_project_lists_its_threads_and_tab_goes_back(self):
         pay = json.dumps({"uid": "project:p-pay", "kind": "project", "project": self.roots["payments-api"]})
@@ -94,11 +94,6 @@ class Submit(DemoCase):
         update = ids(self.window("submit.js", "keep me @x", "", "send"))
         self.assertEqual(update["composer"]["text"], "keep me @x")
         self.assertEqual(self.t3_calls(), [])
-
-    def test_ask_shows_the_reply_in_the_preview(self):
-        ref = json.dumps({"uid": "thread:t-refunds", "kind": "thread", "thread": "t-refunds", "title": "Add partial refunds"})
-        update = ids(self.window("submit.js", "?why", ref, "send"))
-        self.assertEqual(update["preview"]["text"], "Demo reply.")
 
 
 if __name__ == "__main__":

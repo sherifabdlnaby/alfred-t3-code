@@ -62,12 +62,11 @@ if args[:2] == ["thread", "show"]:
         {"role": "assistant", "text": "The test waits for a **fixed 2s timeout**. I replaced it with a wait for the order event."},
     ], "error": None}))
 elif args[:2] in (["thread", "start"], ["thread", "send"]):
-    reply = {"reply": "Demo reply.", "status": "completed"} if "--wait" in args else {}
-    print(json.dumps({"threadId": "demo:new-thread", "runId": "run:demo", **reply}))
+    print(json.dumps({"threadId": "demo:new-thread", "runId": "run:demo"}))
 '''
 
 # Stand-ins for macOS commands run.sh calls: they log instead of posting notifications or opening apps.
-FAKE_COMMANDS = ["osascript", "open", "pbcopy"]
+FAKE_COMMANDS = ["osascript", "open"]
 
 
 def iso(minutes_ago):

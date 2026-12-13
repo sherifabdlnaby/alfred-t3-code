@@ -67,19 +67,6 @@
 				<false/>
 			</dict>
 		</array>
-		<key>A1B2C3D4-0006-4000-8000-000000000006</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>A1B2C3D4-0007-4000-8000-000000000007</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
 	</dict>
 	<key>createdby</key>
 	<string>Sherif Abdel-Naby</string>
@@ -216,7 +203,7 @@
 			<key>config</key>
 			<dict>
 				<key>launchmode</key>
-				<integer>0</integer>
+				<integer>1</integer>
 				<key>path</key>
 				<string>t3.alfredui</string>
 				<key>stackview</key>
@@ -244,50 +231,6 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>availableviaurlhandler</key>
-				<false/>
-				<key>triggerid</key>
-				<string>answer</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.trigger.external</string>
-			<key>uid</key>
-			<string>A1B2C3D4-0006-4000-8000-000000000006</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>alignment</key>
-				<integer>0</integer>
-				<key>backgroundcolor</key>
-				<string></string>
-				<key>fadespeed</key>
-				<integer>0</integer>
-				<key>fillmode</key>
-				<integer>0</integer>
-				<key>font</key>
-				<string></string>
-				<key>ignoredynamicplaceholders</key>
-				<false/>
-				<key>largetypetext</key>
-				<string>{query}</string>
-				<key>textcolor</key>
-				<string></string>
-				<key>wrapat</key>
-				<integer>80</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.output.largetype</string>
-			<key>uid</key>
-			<string>A1B2C3D4-0007-4000-8000-000000000007</string>
-			<key>version</key>
-			<integer>3</integer>
-		</dict>
 	</array>
 	<key>readme</key>
 	<string>## Usage
@@ -301,7 +244,7 @@ Start a T3 Code thread, or message an existing one, via the `t3` keyword.
 * &lt;kbd&gt;⌥&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Start or send, then open the thread.
 * &lt;kbd&gt;⇥&lt;/kbd&gt; List your projects, then your threads. Press it again on a project to see its threads.
 
-Add `@name` to find any project, thread or repo, `?` to wait for the reply, and `!sonnet` or `!high` to pick the model and effort.
+Add `@name` to find any project, thread or repo, and `!sonnet` or `!high` to pick the model and effort.
 
 Alternatively, see every thread's status and messages in a window via the `t3ui` keyword.
 
@@ -344,20 +287,6 @@ The keywords, the folders searched for repos, and which parts are on are set in 
 			<real>50.0</real>
 			<key>ypos</key>
 			<real>350.0</real>
-		</dict>
-		<key>A1B2C3D4-0006-4000-8000-000000000006</key>
-		<dict>
-			<key>xpos</key>
-			<real>50.0</real>
-			<key>ypos</key>
-			<real>500.0</real>
-		</dict>
-		<key>A1B2C3D4-0007-4000-8000-000000000007</key>
-		<dict>
-			<key>xpos</key>
-			<real>300.0</real>
-			<key>ypos</key>
-			<real>500.0</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -502,25 +431,6 @@ The keywords, the folders searched for repos, and which parts are on are set in 
 			<string>textfield</string>
 			<key>variable</key>
 			<string>repo_roots</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<true/>
-				<key>required</key>
-				<false/>
-				<key>text</key>
-				<string>Turn on ?question</string>
-			</dict>
-			<key>description</key>
-			<string>A message that starts with ? waits for the reply and shows it.</string>
-			<key>label</key>
-			<string>Ask</string>
-			<key>type</key>
-			<string>checkbox</string>
-			<key>variable</key>
-			<string>ask_enabled</string>
 		</dict>
 		<dict>
 			<key>config</key>

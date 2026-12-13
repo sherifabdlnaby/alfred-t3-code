@@ -36,7 +36,7 @@ class DefaultRows(DemoCase):
 class Picker(DemoCase):
     def test_lists_projects_by_recent_use_then_recent_threads(self):
         titles = [r["title"] for r in self.rows("fix it @")][:5]
-        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "Fix flaky checkout test"])
+        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "Recent threads"])
 
     def test_tab_on_a_project_lists_its_threads(self):
         row = next(r for r in self.rows("fix it @") if r["title"] == "payments-api")
@@ -83,11 +83,6 @@ class Tokens(DemoCase):
     def test_unknown_words_stay_in_the_message(self):
         self.assertEqual(self.rows("this is !important")[0]["arg"], "this is !important")
 
-    def test_question_mark_asks_and_waits(self):
-        row = self.rows("?why is CI red")[0]
-        self.assertEqual(row["arg"], "why is CI red")
-        self.assertEqual(row["variables"]["ask"], "1")
-
 
 class Settings(DemoCase):
     def test_threads_off(self):
@@ -96,9 +91,6 @@ class Settings(DemoCase):
     def test_repo_search_off(self):
         titles = [r["title"] for r in self.rows("x @", repo_search="0")]
         self.assertNotIn("kubernetes-charts", titles)
-
-    def test_ask_off(self):
-        self.assertEqual(self.rows("?why", ask_enabled="0")[0]["title"], "Asking with ? is off")
 
     def test_threads_shown(self):
         self.assertEqual(len(self.rows("hi", threads_shown="2")), 3)

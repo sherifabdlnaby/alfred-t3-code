@@ -26,7 +26,6 @@ You can add these to a message:
 | Write | What it does |
 | --- | --- |
 | `@name` | Lists every project, thread and repo with `name` in its name. Picking a repo that is not in T3 Code adds it. |
-| `?question` | Waits for the reply and shows it. |
 | `!sonnet`, `!opus` | Picks the newest model with that name, or an exact model id. |
 | `!low` … `!max` | Sets the effort. |
 | `!fast` | Turns on fast mode. |
@@ -35,7 +34,7 @@ Effort and fast mode with no model keep the thread's model, or the project's def
 
 ## Settings
 
-**Configure Workflow** in Alfred Preferences sets the keywords, how many threads to show, the folders to search for repos, and extra model ids for `!name`. It also turns off the parts you don't use: the window, threads, repo search, `?`, and notifications.
+**Configure Workflow** in Alfred Preferences sets the keywords, how many threads to show, the folders to search for repos, and extra model ids for `!name`. It also turns off the parts you don't use: the window, threads, repo search, and notifications.
 
 ## How it works
 
