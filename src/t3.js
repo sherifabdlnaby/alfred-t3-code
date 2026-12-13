@@ -78,9 +78,14 @@ function run(argv) {
     return output([{ title: "No T3 Code projects yet", subtitle: how, valid: false }]);
   }
   return output([
-    { ...projectRow(lastProject(projects), msg, models, true), autocomplete: query ? `${query} @` : "@" },
+    { ...projectRow(lastProject(projects), msg, models, true), autocomplete: afterKeyword(query ? `${query} @` : "@") },
     ...threads.slice(0, setting("threads_shown", 15)).map((t) => threadRow(t, msg, models)),
   ]);
+}
+
+// Alfred writes an autocomplete right after the keyword, and the keyword takes no space of its own.
+function afterKeyword(text) {
+  return ` ${text}`;
 }
 
 function describe(verb, msg, label) {
@@ -102,7 +107,7 @@ function projectRow(p, msg, models, isDefault = false) {
   return {
     title: isDefault ? "New thread" : name,
     icon: { path: p.icon },
-    autocomplete: `${msg.rest} @${p.folder}`.trimStart(),
+    autocomplete: afterKeyword(`${msg.rest} @${p.folder}`.trimStart()),
     ...row(verb, empty, {}),
     mods: {
       cmd: row(`${verb}, in a new worktree`, empty, { worktree: "1" }),
@@ -141,7 +146,7 @@ function threadRow(t, msg, models) {
     icon: t.icon,
     arg: msg.text,
     valid,
-    autocomplete: `${key(t)} ${t.title}${SEPARATOR}${msg.rest}`,
+    autocomplete: afterKeyword(`${key(t)} ${t.title}${SEPARATOR}${msg.rest}`),
     variables: { ...sendVars(t), ...run },
     mods: {
       cmd: openRow(t),

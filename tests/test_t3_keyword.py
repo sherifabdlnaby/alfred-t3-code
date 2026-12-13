@@ -55,8 +55,8 @@ class DefaultRows(DemoCase):
         self.assertIn("Crash on launch in iOS 27", [r["title"] for r in self.rows("hi")])
 
     def test_tab_on_new_thread_opens_the_picker(self):
-        self.assertEqual(self.rows("fix it")[0]["autocomplete"], "fix it @")
-        self.assertEqual(self.rows("")[0]["autocomplete"], "@")
+        self.assertEqual(self.rows("fix it")[0]["autocomplete"], " fix it @")
+        self.assertEqual(self.rows("")[0]["autocomplete"], " @")
 
 
 class Picker(DemoCase):
