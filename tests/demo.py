@@ -17,6 +17,10 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 OPUS = {"instanceId": "claudeAgent", "model": "claude-opus-5-5"}
 FABLE = {"instanceId": "claudeAgent", "model": "claude-fable-5-2"}
 SONNET = {"instanceId": "claudeAgent", "model": "claude-sonnet-5-5"}
+CODEX = {"instanceId": "codex", "model": "gpt-5.5"}
+CURSOR = {"instanceId": "cursor", "model": "composer-2"}
+OPENCODE = {"instanceId": "opencode", "model": "kimi-k2.5"}
+ANTIGRAVITY = {"instanceId": "antigravity", "model": "gemini-3-pro"}
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">{}</svg>'
 # Project icons in the shapes real favicons come in: a monogram, a badge, a bare mark and a pictogram.
@@ -65,14 +69,14 @@ PROJECTS = [
 THREADS = [
     ("t-checkout", "p-store", "Fix flaky checkout test", "running", False, False, 2, OPUS),
     ("t-refunds", "p-pay", "Add partial refunds", "running", True, False, 30, FABLE),
-    ("t-crash", "p-ios", "Crash on launch in iOS 27", "failed", False, False, 300, OPUS),
+    ("t-crash", "p-ios", "Crash on launch in iOS 27", "failed", False, False, 300, CODEX),
     ("t-copy", "p-store", "Rewrite the pricing page copy", "completed", False, False, 45, SONNET),
     ("t-deps", "p-pay", "Upgrade the Stripe SDK", "completed", False, True, 600, OPUS),
     ("t-skill", "p-skills", "Write a skill for release notes", "running", False, False, 420, FABLE),
     ("t-review", "p-skills", "Tighten the review skill's rules", "completed", False, False, 1500, OPUS),
-    ("t-dbt", "p-data", "Speed up the nightly dbt run", "completed", False, False, 720, SONNET),
-    ("t-backfill", "p-data", "Backfill November events", "completed", False, False, 2000, OPUS),
-    ("t-coffee", "scratch", "Best espresso grinder under $300", "completed", False, True, 900, OPUS),
+    ("t-dbt", "p-data", "Speed up the nightly dbt run", "completed", False, False, 720, CURSOR),
+    ("t-backfill", "p-data", "Backfill November events", "completed", False, False, 2000, OPENCODE),
+    ("t-coffee", "scratch", "Best espresso grinder under $300", "completed", False, True, 900, ANTIGRAVITY),
 ]
 REPOS = ["kubernetes-charts", "design-system"]
 PULL_REQUESTS = {

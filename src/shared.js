@@ -188,22 +188,23 @@ function modelName(selection) {
   return selection.model.split("/").pop().replace(/^claude-/, "");
 }
 
+// Muted tints: Alfred's system colours are too bright next to the row text.
 function statusStyle(key) {
   return {
-    new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
-    waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
-    running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
-    failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
-    done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
+    new: { symbol: "plus.circle.fill", tint: "#8E6CC0" },
+    waiting: { symbol: "exclamationmark.bubble.fill", tint: "#C98A3E" },
+    running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "#4F86C6" },
+    failed: { symbol: "xmark.octagon.fill", tint: "#C25B56" },
+    done: { symbol: "checkmark.circle.fill", tint: "#5A9E6F" },
     settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
   }[key];
 }
 
 function pullRequestStyle(state) {
   return {
-    open: { symbol: "arrow.triangle.pull", tint: "systemGreenColor" },
-    merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
-    closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
+    open: { symbol: "arrow.triangle.pull", tint: "#5A9E6F" },
+    merged: { symbol: "arrow.triangle.merge", tint: "#8E6CC0" },
+    closed: { symbol: "arrow.triangle.pull", tint: "#C25B56" },
   }[state];
 }
 

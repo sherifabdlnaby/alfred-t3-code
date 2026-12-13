@@ -65,6 +65,7 @@ function run(argv) {
       updatedAt: t.updatedAt,
       statusKey: t.statusKey,
       model: modelName(t.modelSelection),
+      driver: data.models.drivers[t.modelSelection.instanceId] || t.modelSelection.instanceId,
       pullRequest: t.pullRequest?.url,
       pullRequestNumber: t.pullRequest?.number,
       pullRequestState: t.pullRequest?.state,

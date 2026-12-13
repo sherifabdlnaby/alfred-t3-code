@@ -263,7 +263,7 @@
                 "init": {
                   "cell.background": null,
                   "title.colour": "labelColor",
-                  "subtitle.colour": "secondaryLabelColor"
+                  "subtitle.colour": "clearColor"
                 },
                 "selected": {
                   "cell.background": "alfredSelectedResultBackgroundColor",

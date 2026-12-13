@@ -42,7 +42,7 @@ class List(DemoCase):
 
     def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
         rows = {r["title.text"]: r for r in self.rows("", "")}
-        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "systemGreenColor")
+        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "#5A9E6F")
         self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
         self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
 
@@ -98,7 +98,16 @@ class Side(DemoCase):
         self.assertTrue(update["detailStatus"]["text"].startswith("Awaiting Input"))
         self.assertEqual(update["detailModel"]["text"], "fable-5-2")
         self.assertEqual(update["detailPr"]["text"], "#41 open")
-        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "systemGreenColor")
+        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "#5A9E6F")
+
+    def test_a_thread_shows_its_provider_logo(self):
+        icon = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))["detailModelIcon"]
+        self.assertTrue(icon["image"]["src"].endswith("/providers/codex.png"))
+
+    def test_a_provider_with_no_logo_shows_a_generic_icon(self):
+        ref = json.loads(self.refs()["Crash on launch in iOS 27"]) | {"driver": "someNewAgent"}
+        icon = ids(self.window("preview.js", json.dumps(ref), "list"))["detailModelIcon"]
+        self.assertEqual(icon["image"], {"type": "symbol", "src": "cpu"})
 
     def test_a_thread_with_no_pull_request_hides_it(self):
         update = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))

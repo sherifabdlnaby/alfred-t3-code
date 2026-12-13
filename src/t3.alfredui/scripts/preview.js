@@ -33,7 +33,7 @@ function run(argv) {
       previewTitle: { text: ref.title },
       detailStatusIcon: { hidden: false, image: { type: "symbol", src: status.symbol }, contenttintcolour: status.tint },
       detailStatus: { hidden: false, text: [ref.status || "Settled", ago(ref.updatedAt)].join(" · ") },
-      detailModelIcon: { hidden: false },
+      detailModelIcon: providerIcon(ref.driver),
       detailModel: { hidden: false, text: ref.model },
       detailPrIcon: { hidden: !pr, ...(pr && { image: { type: "symbol", src: pr.symbol }, contenttintcolour: pr.tint }) },
       detailPr: { text: pr ? `#${ref.pullRequestNumber} ${ref.pullRequestState}` : "", hidden: !pr },
@@ -66,6 +66,15 @@ function messages(ref) {
   } catch (e) {
     return "*Can't load the messages. Check that T3 Code is running.*";
   }
+}
+
+// T3 Code's provider logos, named by driver. A driver with no logo shows a generic chip.
+function providerIcon(driver) {
+  const logo = `${workflowDir()}/providers/${driver}.png`;
+  if (!$.NSFileManager.defaultManager.fileExistsAtPath(logo)) {
+    return { hidden: false, image: { type: "symbol", src: "cpu" }, contenttintcolour: "secondaryLabelColor" };
+  }
+  return { hidden: false, image: { type: "file", src: logo }, contenttintcolour: null };
 }
 
 function workflowDir() {
