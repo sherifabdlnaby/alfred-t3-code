@@ -61,6 +61,12 @@ class List(DemoCase):
         self.assertEqual(ids(actions)["notice"]["text"], "No T3 Code projects yet. Add one in T3 Code.")
         self.assertEqual([r["uid"] for r in self.rows("", "", "projects")], ["separator"])
 
+    def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
+        rows = {r["title.text"]: r for r in self.rows("", "")}
+        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "systemGreenColor")
+        self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
+        self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
+
     def test_footer_counts(self):
         self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 working  ·  1 awaiting input")
 

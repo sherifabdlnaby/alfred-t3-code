@@ -12,6 +12,11 @@ const STYLES = {
   done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
   settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
 };
+const PULL_REQUEST_STYLES = {
+  open: { symbol: "arrow.triangle.pull", tint: "systemGreenColor" },
+  merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
+  closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
+};
 
 function run(argv) {
   const [selected = "", composer = "", currentMode = "", event = ""] = argv;
@@ -41,6 +46,7 @@ function run(argv) {
     "subtitle.text": subtitle,
     "statusIcon.image": { type: "symbol", src: style.symbol },
     "statusIcon.contenttintcolour": style.tint,
+    "prIcon.hidden": true,
     "ref.text": JSON.stringify({ uid, ...ref, tint: style.tint }),
   });
   const label = (p) => (p.scratch ? "No project" : p.title);
@@ -53,7 +59,7 @@ function run(argv) {
       heading: `New thread in ${label(p)}`,
       where: where(p),
     });
-  const separator = { uid: "separator", "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
+  const separator = { uid: "separator", "prIcon.hidden": true, "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
   const folderRow = (f) =>
     row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, STYLES.new, {
       kind: "folder",
@@ -62,8 +68,8 @@ function run(argv) {
       heading: `New project: ${f.folder}`,
       where: f.root.replace(home, "~"),
     });
-  const threadRow = (t) =>
-    row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, [t.projectTitle, ago(t.updatedAt), pullRequestLabel(t)].filter(Boolean).join(" · "), STYLES[t.statusKey], {
+  const threadRow = (t) => ({
+    ...row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, STYLES[t.statusKey], {
       kind: "thread",
       thread: t.threadId,
       title: t.title,
@@ -72,7 +78,10 @@ function run(argv) {
       age: ago(t.updatedAt),
       updatedAt: t.updatedAt,
       pullRequest: t.pullRequest?.url,
-    });
+    }),
+    ...(t.pullRequest && pullRequestIcon(PULL_REQUEST_STYLES[t.pullRequest.state])),
+  });
+  const pullRequestIcon = (style) => ({ "prIcon.hidden": false, "prIcon.image": { type: "symbol", src: style.symbol }, "prIcon.contenttintcolour": style.tint });
 
   let rows;
   let select = parseRef(selected).uid;
