@@ -44,7 +44,13 @@ function run(argv) {
 
   const msg = parseMessage(query, models);
   if (msg.search !== null) {
-    const found = searchThreads(msg.search)
+    let hits;
+    try {
+      hits = searchThreads(msg.search);
+    } catch (e) {
+      return output([{ title: "Can't search the threads' messages", subtitle: `Update this workflow, or check that T3 Code is installed. (${e.message})`, valid: false }]);
+    }
+    const found = hits
       .map((hit) => {
         const t = threads.find((th) => th.threadId === hit.threadId);
         return t && { ...threadRow(t, msg, models), subtitle: `${t.projectTitle} · ${hit.snippet}` };
