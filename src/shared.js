@@ -242,6 +242,6 @@ function matchName({ projects, folders, threads }, name) {
 
 // The Alfred UI window's footer: the keys for the selected row.
 function windowKeys(ref) {
-  if (ref.kind === "thread") return ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR", "→ Projects"].filter(Boolean).join("   ");
+  if (ref.kind === "thread") return ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR"].filter(Boolean).join("   ");
   return ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "→ Projects"].join("   ");
 }

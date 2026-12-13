@@ -156,57 +156,14 @@
         {
           "shortcut": "→",
           "action": {
-            "type": "json",
-            "variables": {
-              "nav": "projects"
-            },
-            "src": {
-              "update": {
-                "ids": {
-                  "keys": {
-                    "text": "↩ Start   ⌘↩ Start and open   ⇧⌘↩ Worktree   ← Threads"
-                  },
-                  "threadPane": {
-                    "hidden": true
-                  },
-                  "projectsPane": {
-                    "hidden": false
-                  }
-                }
-              },
-              "functions": {
-                "ids": {
-                  "projects": "selectfirst"
-                }
-              }
-            }
+            "type": "script",
+            "src": "./scripts/projects.js",
+            "args": [
+              "enter",
+              "{var:nav}",
+              "{var:target}"
+            ]
           }
-        },
-        {
-          "shortcut": "←",
-          "action": [
-            {
-              "type": "json",
-              "variables": {
-                "nav": "list"
-              },
-              "src": {
-                "functions": {
-                  "ids": {
-                    "projects": "selectnone"
-                  }
-                }
-              }
-            },
-            {
-              "type": "script",
-              "src": "./scripts/preview.js",
-              "args": [
-                "{value:list.selected.ref.text}",
-                "{var:nav}"
-              ]
-            }
-          ]
         }
       ],
       "components": [

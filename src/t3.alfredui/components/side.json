@@ -350,10 +350,78 @@
                 }
               ],
               "padding": 6,
-              "focusable": false
+              "focusable": true
             }
           ],
-          "id": "projectsPane"
+          "id": "projectsPane",
+          "shortcuts": [
+            {
+              "shortcut": "←",
+              "action": [
+                {
+                  "type": "json",
+                  "variables": {
+                    "nav": "list"
+                  },
+                  "src": {
+                    "update": {
+                      "ids": {
+                        "composer": {
+                          "focus": true
+                        }
+                      }
+                    },
+                    "functions": {
+                      "ids": {
+                        "projects": "selectnone"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "script",
+                  "src": "./scripts/preview.js",
+                  "args": [
+                    "{value:list.selected.ref.text}",
+                    "{var:nav}"
+                  ]
+                }
+              ]
+            },
+            {
+              "shortcut": "↩",
+              "action": [
+                {
+                  "type": "json",
+                  "variables": {
+                    "message": "{value:composer.text}"
+                  },
+                  "src": {
+                    "update": {
+                      "ids": {
+                        "composer": {
+                          "text": ""
+                        },
+                        "notice": {
+                          "text": "Sending…"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "script",
+                  "src": "./scripts/submit.js",
+                  "args": [
+                    "{var:message}",
+                    "{var:target}",
+                    "send"
+                  ],
+                  "async": true
+                }
+              ]
+            }
+          ]
         }
       ]
     }

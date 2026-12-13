@@ -57,6 +57,16 @@ class Projects(DemoCase):
         self.assertEqual([r["title.text"] for r in projects["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
         self.assertEqual(projects["select"], "")
 
+    def test_right_arrow_on_new_thread_moves_to_the_projects(self):
+        new = json.dumps({"uid": "new:p-store", "kind": "new"})
+        actions = self.window("projects.js", "enter", "list", new)
+        self.assertEqual(actions["variables"]["nav"], "projects")
+        self.assertTrue(ids(actions)["projects"]["focus"])
+        self.assertEqual(actions["functions"]["ids"]["projects"], "selectfirst")
+
+    def test_right_arrow_on_a_thread_does_nothing(self):
+        self.assertEqual(self.window("projects.js", "enter", "list", json.dumps({"uid": "thread:t-crash", "kind": "thread"})), {})
+
     def test_a_project_is_the_target_only_while_the_arrows_are_in_its_list(self):
         ios = self.project_refs()["ios-app"]
         self.assertEqual(self.window("projects.js", "changed", "projects", ios)["variables"]["target"], ios)

@@ -1,12 +1,13 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: the projects list on the right. "load" fills it; "changed" makes the selected project the target of ↩
-// while the arrow keys are in that list.
+// Alfred UI: the projects list on the right. "load" fills it, "enter" (→ on a row that is not a thread) moves to it,
+// and "changed" makes the selected project the target of ↩ while the arrow keys are in that list.
 
 ObjC.import("stdlib");
 
 function run(argv) {
   const [event, nav, refJson = ""] = argv;
   if (event === "changed") return nav === "projects" && refJson ? JSON.stringify({ variables: { target: refJson } }) : "{}";
+  if (event === "enter") return nav === "projects" || kindOf(refJson) === "thread" ? "{}" : JSON.stringify(enter());
 
   const root = workflowDir();
   eval($.NSString.stringWithContentsOfFileEncodingError(`${root}/shared.js`, $.NSUTF8StringEncoding, null).js);
@@ -29,6 +30,30 @@ function run(argv) {
     };
   });
   return JSON.stringify({ update: { ids: { projects: { data: { type: "basic", src: rows, select: "" } } } } });
+}
+
+// The projects list takes the keyboard focus, so ← and ↩ there are its own keys and ← in the message box moves the cursor.
+function enter() {
+  return {
+    variables: { nav: "projects" },
+    update: {
+      ids: {
+        projects: { focus: true },
+        threadPane: { hidden: true },
+        projectsPane: { hidden: false },
+        keys: { text: ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "← Threads"].join("   ") },
+      },
+    },
+    functions: { ids: { projects: "selectfirst" } },
+  };
+}
+
+function kindOf(refJson) {
+  try {
+    return JSON.parse(refJson).kind;
+  } catch (e) {
+    return "";
+  }
 }
 
 function workflowDir() {

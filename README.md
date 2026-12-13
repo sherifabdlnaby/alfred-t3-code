@@ -28,7 +28,7 @@ With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a wind
 | `⌘↩` | Start it and open it | Send and open the thread. With no message, open the thread. |
 | `⇧⌘↩` | Start it in a new git worktree | |
 | `⌘P` | | Open the thread's pull request |
-| `→` `←` | `→` moves to your projects on the right, where `↑` `↓` pick one and `↩` starts the thread there. `←` goes back to the threads. | |
+| `→` `←` | On New thread, `→` moves to your projects on the right, where `↑` `↓` pick one and `↩` starts the thread there. `←` goes back to the threads. | |
 
 Start with `?words` to find the threads whose messages contain `words`.
 
