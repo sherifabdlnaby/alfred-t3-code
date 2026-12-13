@@ -11,6 +11,9 @@ python = "3.13" # runs tests/ (standard library only)
 # benchmarks
 hyperfine = "2"
 
+# installs yamllint from its Python dependency lock (.mise/locks)
+uv = "0.13"
+
 # linters & formatters
 taplo = "0.10"      # TOML lint + format
 yamlfmt = "0.21"    # YAML format
