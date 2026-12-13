@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the action of the row picked in t3.js or the Alfred UI. $1 is the message; the row's variables come in as
 # environment variables.
-# shellcheck disable=SC2154 # Alfred passes the row's variables and Configure Workflow values as environment
+# shellcheck disable=SC2154 # set by Alfred
 
 t3="${T3_BIN:-$HOME/.local/bin/t3}"
 t3="${t3/#\~/$HOME}"
@@ -12,13 +12,14 @@ notify() {
   osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "$2"
 }
 
-# Shows t3's own reason when there is one, else the hint in $3. A usage error puts the reason under an ERROR heading;
-# other errors are one line.
+# Shows t3's own reason when there is one, else the hint in $3, and prints it as the last line of stderr for the window.
+# A usage error puts the reason under an ERROR heading; other errors are one line.
 fail() {
-  printf '%s\n' "$2" >&2
   reason=$(printf '%s\n' "$2" | awk '/^ERROR/ { getline; sub(/^ +/, ""); print; exit }')
   [[ -z $reason ]] && reason=$(printf '%s\n' "$2" | head -n 1)
-  osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "${reason:-$3}"
+  printf '%s\n%s\n' "$2" "${reason:-$3}" >&2
+  [[ $in_window == 1 ]] ||
+    osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "${reason:-$3}"
   exit 1
 }
 
@@ -44,7 +45,7 @@ case $action in
     args=(--json --generate-title "${model_args[@]}")
     if [[ -n $worktree ]]; then
       base=$(git -C "$project" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null) ||
-        fail "Can't start the thread" "" "This project has no remote default branch. Start the thread without ⌘."
+        fail "Can't start the thread" "" "This project has no remote default branch. Start the thread without a worktree."
       args+=(--worktree "$base")
     fi
     out=$("$t3" thread start "${args[@]}" -- "$project" "$1" 2>"$start_stderr") ||

@@ -123,9 +123,7 @@
         "src": "./scripts/list.js",
         "args": [
           "",
-          "{var:query}",
-          "",
-          "init"
+          "{var:query}"
         ]
       }
     },

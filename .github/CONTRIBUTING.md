@@ -8,8 +8,7 @@ See the [README's Development section](../README.md#development).
 
 ## Pull requests
 
-- Keep changes focused and atomic
-- Use descriptive PR titles (they feed into release notes)
+- PR titles become the release notes, so say what changed for the user.
 - Add **one bump label** so the release gate knows what to cut on merge:
   - `major` / `minor` / `patch`: semver bump
   - `skip-release`: merge without tagging (CI, docs-only, chore)

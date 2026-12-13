@@ -193,7 +193,7 @@ Start a T3 Code thread, or send a message to one, with the `t3` keyword.
 
 Add `@name` to find any project, thread or repo, start with `?` to search what threads said, and `!sonnet` or `!high` to pick the model and effort.
 
-Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window instead: the same list and keys, the selected thread's messages, and a message box.
+Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window instead: a message box, your threads, and on the right the selected thread's details and latest messages, or your projects. The window's footer shows its keys.
 
 **Configure Workflow** also sets the keyword, the folders to search for repos, and turns off threads, repo search or notifications.</string>
 	<key>uidata</key>

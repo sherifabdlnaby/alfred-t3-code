@@ -1,6 +1,7 @@
 // Code that data.js, t3.js and the Alfred UI scripts load with eval. A const here stays inside the eval, so callers use functions.
 
 const SNAPSHOT_FRESH_SECONDS = 5;
+const CRASHED_REFRESH_SECONDS = 60;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
 // the snapshot instead of reading an old one.
 const SNAPSHOT_VERSION = 5;
@@ -32,7 +33,6 @@ function cacheDir() {
   return `${setting("HOME", $.NSHomeDirectory().js)}/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread`;
 }
 
-// The window's preview of a thread is its latest messages from "t3 thread show", saved with the thread's updatedAt.
 function previewCommand(threadId) {
   return `${t3Command()} thread show --json --messages 6 -- ${shellQuote(threadId)}`;
 }
@@ -61,7 +61,7 @@ function readSnapshot(root) {
   if (!files.fileExistsAtPath(snapshot)) return build();
 
   if (ageSeconds(snapshot) > SNAPSHOT_FRESH_SECONDS) {
-    claimRefresh(snapshot);
+    markSnapshotFresh(snapshot);
     app.doShellScript(`(${shellQuote(`${root}/data.js`)} refresh >/dev/null 2>&1 &)`);
     refreshStarted = true;
   }
@@ -69,8 +69,7 @@ function readSnapshot(root) {
   return data.version === snapshotVersion() ? data : build();
 }
 
-// A fresh mtime makes the snapshot look fresh to the next callers, so they don't start more rebuilds.
-function claimRefresh(snapshot) {
+function markSnapshotFresh(snapshot) {
   $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFileModificationDate: $.NSDate.date }), snapshot, null);
 }
 
@@ -78,8 +77,7 @@ function snapshotVersion() {
   return SNAPSHOT_VERSION;
 }
 
-// data.js keeps this marker file while it rebuilds the snapshot. A marker older than a minute is from a refresh that
-// crashed, and is ignored.
+// data.js keeps this marker file while it rebuilds the snapshot.
 function refreshMarker() {
   return `${cacheDir()}/refreshing`;
 }
@@ -88,7 +86,7 @@ let refreshStarted = false;
 
 function refreshing() {
   const marker = refreshMarker();
-  return refreshStarted || ($.NSFileManager.defaultManager.fileExistsAtPath(marker) && ageSeconds(marker) < 60);
+  return refreshStarted || ($.NSFileManager.defaultManager.fileExistsAtPath(marker) && ageSeconds(marker) < CRASHED_REFRESH_SECONDS);
 }
 
 function ageSeconds(path) {
@@ -145,6 +143,12 @@ function shellQuote(s) {
   return `'${String(s).replace(/'/g, "'\\''")}'`;
 }
 
+function queryState(sql) {
+  const app = Application.currentApplication();
+  app.includeStandardAdditions = true;
+  return JSON.parse(app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]");
+}
+
 // Reads the full-text index T3 Code keeps for its own search. Its trigram tokenizer needs 3 or more characters.
 function searchThreads(words) {
   if (words.length < 3) return [];
@@ -154,11 +158,7 @@ function searchThreads(words) {
     "join orchestration_v2_projection_messages m on m.rowid = s.rowid " +
     `where orchestration_v2_message_search match ${literal(`"${words.replace(/"/g, '""')}"`)} order by rank limit 300) ` +
     `select id, substr(t, max(1, instr(lower(t), lower(${literal(words)})) - 30), 100) as snippet from hits`;
-  const app = Application.currentApplication();
-  app.includeStandardAdditions = true;
-  const rows = JSON.parse(
-    app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]",
-  );
+  const rows = queryState(sql);
   const seen = new Set();
   return rows
     .filter((r) => !seen.has(r.id) && seen.add(r.id))
@@ -171,10 +171,6 @@ function ago(iso) {
   if (minutes < 60) return `${minutes}m ago`;
   if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
   return `${Math.round(minutes / 60 / 24)}d ago`;
-}
-
-function pullRequestLabel(t) {
-  return t.pullRequest ? `PR #${t.pullRequest.number} ${t.pullRequest.state}` : "";
 }
 
 function runFor(msg, base, models) {
@@ -196,11 +192,9 @@ function effortOptionIds() {
   return Object.values(EFFORT_OPTION);
 }
 
-// Alfred UI symbols and colours for a row's status (by statusKey, or "new" and "project") and for a pull request state.
 function statusStyle(key) {
   return {
     new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
-    project: { symbol: "folder.fill", tint: "systemPurpleColor" },
     waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
     running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
     failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
@@ -215,6 +209,23 @@ function pullRequestStyle(state) {
     merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
     closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
   }[state];
+}
+
+function projectLabel(p) {
+  return p.scratch ? "No project" : p.title;
+}
+
+function displayPath(path) {
+  const home = setting("HOME", $.NSHomeDirectory().js);
+  return path === home || path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
+}
+
+function parseRef(text) {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return {};
+  }
 }
 
 // Relies on data.js sorting projects by newest thread activity, with "No project" last.
@@ -240,8 +251,11 @@ function matchName({ projects, folders, threads }, name) {
   ];
 }
 
-// The Alfred UI window's footer: the keys for the selected row.
-function windowKeys(ref) {
+function windowFooterKeys(ref) {
   if (ref.kind === "thread") return ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR"].filter(Boolean).join("   ");
-  return ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "→ Projects"].join("   ");
+  return [...startKeys(), ref.kind === "new" && "→ Projects"].filter(Boolean).join("   ");
+}
+
+function startKeys() {
+  return ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree"];
 }
