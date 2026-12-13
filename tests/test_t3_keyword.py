@@ -1,0 +1,125 @@
+"""The t3 keyword (src/t3.js): which rows show, what each row sends to run.sh, and the cache."""
+
+import json
+import unittest
+
+from support import DemoCase
+
+
+class DefaultRows(DemoCase):
+    def test_first_row_starts_a_thread_in_the_last_project(self):
+        first = self.rows("fix the build")[0]
+        self.assertEqual(first["title"], "New thread")
+        self.assertEqual(first["variables"]["project"], self.roots["acme-storefront"])
+        self.assertEqual(first["arg"], "fix the build")
+
+    def test_threads_follow_open_ones_first_then_newest(self):
+        titles = [r["title"] for r in self.rows("hi")[1:]]
+        self.assertEqual(titles, [
+            "Fix flaky checkout test", "Add partial refunds", "Rewrite the pricing page copy",
+            "Crash on launch in iOS 27", "Upgrade the Stripe SDK", "Best espresso grinder under $300",
+        ])
+
+    def test_a_thread_row_sends_the_message_to_that_thread(self):
+        row = next(r for r in self.rows("also check CI") if r["title"] == "Add partial refunds")
+        self.assertEqual(row["variables"]["action"], "send")
+        self.assertEqual(row["variables"]["thread"], "t-refunds")
+
+    def test_no_message_means_nothing_to_send(self):
+        self.assertFalse(any(r["valid"] for r in self.rows("")))
+
+    def test_tab_on_new_thread_opens_the_picker(self):
+        self.assertEqual(self.rows("fix it")[0]["autocomplete"], "fix it @")
+        self.assertEqual(self.rows("")[0]["autocomplete"], "@")
+
+
+class Picker(DemoCase):
+    def test_lists_projects_by_recent_use_then_no_project_then_new_repos(self):
+        titles = [r["title"] for r in self.rows("fix it @")][:6]
+        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "kubernetes-charts", "design-system"])
+
+    def test_a_repo_not_in_t3_is_added_when_picked(self):
+        row = next(r for r in self.rows("deploy @kube") if r["title"] == "kubernetes-charts")
+        self.assertEqual(row["variables"]["new_project"], "1")
+        self.assertEqual(row["arg"], "deploy")
+
+    def test_name_matches_threads_too(self):
+        titles = [r["title"] for r in self.rows("x @stripe")]
+        self.assertEqual(titles, ["Upgrade the Stripe SDK"])
+
+    def test_nothing_matches(self):
+        self.assertEqual(self.rows("x @zzz")[0]["title"], "Nothing matches @zzz")
+
+
+class Tokens(DemoCase):
+    def test_model_and_effort(self):
+        variables = self.rows("fix it !sonnet !high")[0]["variables"]
+        self.assertEqual(variables["model"], "claude-sonnet-5-5")
+        self.assertEqual(variables["model_options"], "effort=high")
+        self.assertEqual(self.rows("fix it !sonnet !high")[0]["arg"], "fix it")
+
+    def test_effort_alone_keeps_the_threads_own_model(self):
+        row = next(r for r in self.rows("go !high") if r["title"] == "Add partial refunds")
+        self.assertEqual(row["variables"]["model"], "claude-fable-5-2")
+
+    def test_effort_alone_on_new_thread_uses_t3s_default(self):
+        self.assertEqual(self.rows("go !max")[0]["variables"]["model"], "claude-opus-5-5")
+
+    def test_a_hidden_model_stays_in_the_message(self):
+        row = self.rows("try !claude-sonnet-5")[0]
+        self.assertEqual(row["arg"], "try !claude-sonnet-5")
+        self.assertNotIn("model", row["variables"])
+
+    def test_unknown_words_stay_in_the_message(self):
+        self.assertEqual(self.rows("this is !important")[0]["arg"], "this is !important")
+
+    def test_question_mark_asks_and_waits(self):
+        row = self.rows("?why is CI red")[0]
+        self.assertEqual(row["arg"], "why is CI red")
+        self.assertEqual(row["variables"]["ask"], "1")
+
+
+class Settings(DemoCase):
+    def test_threads_off(self):
+        self.assertEqual([r["title"] for r in self.rows("hi", show_threads="0")], ["New thread"])
+
+    def test_repo_search_off(self):
+        titles = [r["title"] for r in self.rows("x @", repo_search="0")]
+        self.assertNotIn("kubernetes-charts", titles)
+
+    def test_ask_off(self):
+        self.assertEqual(self.rows("?why", ask_enabled="0")[0]["title"], "Asking with ? is off")
+
+    def test_threads_shown(self):
+        self.assertEqual(len(self.rows("hi", threads_shown="2")), 3)
+
+
+class Cache(DemoCase):
+    def test_a_snapshot_from_an_older_workflow_is_rebuilt(self):
+        self.snapshot.write_text(json.dumps({"projects": [], "threads": []}))
+        self.assertEqual(self.rows("hi")[0]["variables"]["project"], self.roots["acme-storefront"])
+
+    def test_works_without_t3_settings(self):
+        (self.demo / "t3-home" / "userdata" / "settings.json").unlink()
+        self.assertEqual(self.rows("hi")[0]["title"], "New thread")
+
+    def test_shows_the_saved_copy_and_refreshes_it_in_the_background(self):
+        self.build_snapshot()
+        threads = json.loads((self.demo / "threads.json").read_text())
+        store = self.roots["acme-storefront"]
+        threads[store].append({**threads[store][0], "threadId": "t-new", "title": "A thread made after the snapshot"})
+        (self.demo / "threads.json").write_text(json.dumps(threads))
+        self.make_stale()
+
+        stale = self.t3("hi")
+        self.assertNotIn("A thread made after the snapshot", [r["title"] for r in stale["items"]])
+        self.assertEqual(stale["rerun"], 0.5)
+
+        self.wait_for_refresh()
+        fresh = self.t3("hi")
+        self.assertIn("A thread made after the snapshot", [r["title"] for r in fresh["items"]])
+        self.assertNotIn("rerun", fresh)
+
+
+if __name__ == "__main__":
+    unittest.main()
