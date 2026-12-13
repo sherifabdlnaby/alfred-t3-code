@@ -5,18 +5,21 @@ ObjC.import("stdlib");
 
 function run(argv) {
   eval($.NSString.stringWithContentsOfFileEncodingError(`${workflowDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
+  const [refJson, nav] = argv;
+  if (nav === "projects") return "{}";
   let ref;
   try {
-    ref = JSON.parse(argv[0]);
+    ref = JSON.parse(refJson);
   } catch (e) {
-    return JSON.stringify({ update: { ids: { previewTitle: { text: "" }, previewMeta: { text: "" }, preview: { text: "" } } } });
+    return JSON.stringify({ variables: { target: "" }, update: { ids: { previewTitle: { text: "" }, previewMeta: { text: "" }, preview: { text: "" } } } });
   }
 
   const thread = ref.kind === "thread";
   const keys = thread
-    ? ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR", "⇥ Projects"]
-    : ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "⇥ Projects"];
+    ? ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR", "→ Projects"]
+    : ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "→ Projects"];
   return JSON.stringify({
+    variables: { target: refJson },
     update: {
       ids: {
         keys: { text: keys.filter(Boolean).join("   ") },

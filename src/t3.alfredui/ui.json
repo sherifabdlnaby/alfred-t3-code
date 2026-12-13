@@ -39,14 +39,14 @@
   },
   "variables": {
     "selected": "",
-    "mode": ""
+    "target": "",
+    "nav": "list"
   },
   "pulse": {
     "src": "./scripts/list.js",
     "args": [
       "{var:selected}",
-      "{var:query}",
-      "{var:mode}"
+      "{var:query}"
     ],
     "now": false,
     "interval": 2
@@ -63,7 +63,7 @@
           "shortcut": "↑",
           "action": {
             "type": "function",
-            "src": "list",
+            "src": "{var:nav}",
             "args": "selectup"
           }
         },
@@ -71,22 +71,8 @@
           "shortcut": "↓",
           "action": {
             "type": "function",
-            "src": "list",
+            "src": "{var:nav}",
             "args": "selectdown"
-          }
-        },
-        {
-          "shortcut": "⇥",
-          "action": {
-            "type": "script",
-            "src": "./scripts/list.js",
-            "args": [
-              "{var:selected}",
-              "{value:composer.text}",
-              "{var:mode}",
-              "tab"
-            ],
-            "async": true
           }
         },
         {
@@ -95,8 +81,7 @@
             {
               "type": "json",
               "variables": {
-                "message": "{value:composer.text}",
-                "target": "{value:list.selected.ref.text}"
+                "message": "{value:composer.text}"
               },
               "src": {
                 "update": {
@@ -129,8 +114,7 @@
             {
               "type": "json",
               "variables": {
-                "message": "{value:composer.text}",
-                "target": "{value:list.selected.ref.text}"
+                "message": "{value:composer.text}"
               },
               "src": {
                 "update": {
@@ -164,10 +148,30 @@
             "src": "./scripts/submit.js",
             "args": [
               "{value:composer.text}",
-              "{value:list.selected.ref.text}",
+              "{var:target}",
               "pr"
             ]
           }
+        },
+        {
+          "shortcut": "→",
+          "action": [
+            {
+              "type": "script",
+              "src": "./scripts/projects.js",
+              "args": [
+                "{var:nav}"
+              ]
+            },
+            {
+              "type": "script",
+              "src": "./scripts/preview.js",
+              "args": [
+                "{value:list.selected.ref.text}",
+                "{var:nav}"
+              ]
+            }
+          ]
         }
       ],
       "components": [

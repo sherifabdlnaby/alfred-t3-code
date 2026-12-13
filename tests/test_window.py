@@ -24,25 +24,6 @@ class List(DemoCase):
     def titles(self, actions):
         return [r["title.text"] for r in ids(actions)["list"]["data"]["src"]]
 
-    def test_tab_lists_projects_then_recent_threads(self):
-        actions = self.window("list.js", "", "", "", "tab")
-        self.assertEqual(actions["variables"]["mode"], "projects")
-        self.assertEqual(self.titles(actions)[:5], ["acme-storefront", "payments-api", "ios-app", "No project", "──────────  Recent threads  ──────────"])
-
-    def test_tab_on_a_project_lists_its_threads_and_tab_goes_back(self):
-        pay = json.dumps({"uid": "project:p-pay", "kind": "project", "project": self.roots["payments-api"]})
-        opened = self.window("list.js", pay, "", "projects", "tab")
-        self.assertEqual(self.titles(opened), ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
-        back = self.window("list.js", "", "", opened["variables"]["mode"], "tab")
-        self.assertEqual(back["variables"]["mode"], "projects")
-        self.assertEqual(ids(back)["list"]["data"]["select"], ids(opened)["list"]["data"]["select"])
-
-    def test_tab_on_a_thread_in_the_projects_goes_back(self):
-        thread = json.dumps({"uid": "thread:t-crash", "kind": "thread"})
-        back = self.window("list.js", thread, "", "projects", "tab")
-        self.assertEqual(back["variables"]["mode"], "")
-        self.assertEqual(self.titles(back)[0], "New thread")
-
     def test_keeps_the_selected_row(self):
         ref = json.dumps({"uid": "thread:t-crash"})
         self.assertEqual(ids(self.window("list.js", ref, ""))["list"]["data"]["select"], "thread:t-crash")
@@ -59,13 +40,38 @@ class List(DemoCase):
         actions = self.window("list.js", "", "")
         self.assertEqual(ids(actions)["list"]["data"]["src"], [])
         self.assertEqual(ids(actions)["notice"]["text"], "No T3 Code projects yet. Add one in T3 Code.")
-        self.assertEqual([r["uid"] for r in self.rows("", "", "projects")], ["separator"])
 
     def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
         rows = {r["title.text"]: r for r in self.rows("", "")}
         self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "systemGreenColor")
         self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
         self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
+
+
+class Projects(DemoCase):
+    def test_right_arrow_shows_the_projects_with_the_last_one_selected(self):
+        actions = self.window("projects.js", "list")
+        projects = ids(actions)["projects"]
+        self.assertEqual([r["title.text"] for r in projects["data"]["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
+        self.assertEqual(projects["data"]["select"], "project:p-store")
+        self.assertTrue(ids(actions)["previewPane"]["hidden"])
+        self.assertEqual(actions["variables"]["nav"], "projects")
+
+    def test_right_arrow_again_goes_back(self):
+        actions = self.window("projects.js", "projects")
+        self.assertEqual(actions["variables"]["nav"], "list")
+        self.assertTrue(ids(actions)["projects"]["hidden"])
+        self.assertFalse(ids(actions)["previewPane"]["hidden"])
+
+    def test_the_preview_leaves_the_projects_alone(self):
+        new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
+        self.assertEqual(self.window("preview.js", new, "projects"), {})
+
+    def test_enter_on_a_picked_project_starts_a_thread_there(self):
+        ios = next(r for r in ids(self.window("projects.js", "list"))["projects"]["data"]["src"] if r["title.text"] == "ios-app")
+        update = ids(self.window("submit.js", "fix the build", ios["ref.text"], "send"))
+        self.assertEqual(self.t3_calls()[-1][-2:], [self.roots["ios-app"], "fix the build"])
+        self.assertTrue(update["projects"]["hidden"])
 
 
 class Preview(DemoCase):
@@ -113,12 +119,6 @@ class Preview(DemoCase):
 
 
 class Submit(DemoCase):
-    def test_enter_on_a_project_starts_a_thread_there(self):
-        ios = next(r for r in ids(self.window("list.js", "", "", "projects"))["list"]["data"]["src"] if r["title.text"] == "ios-app")
-        self.window("submit.js", "fix the build", ios["ref.text"], "send")
-        call = self.t3_calls()[-1]
-        self.assertEqual(call[-2:], [self.roots["ios-app"], "fix the build"])
-
     def thread_ref(self, title):
         return next(r for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"] if r["title.text"] == title)["ref.text"]
 

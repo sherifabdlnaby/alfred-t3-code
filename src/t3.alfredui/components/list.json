@@ -134,7 +134,10 @@
       "action": {
         "type": "script",
         "src": "./scripts/preview.js",
-        "args": "{value:list.selected.ref.text}",
+        "args": [
+          "{value:list.selected.ref.text}",
+          "{var:nav}"
+        ],
         "variables": {
           "selected": "{value:list.selected.ref.text}"
         },

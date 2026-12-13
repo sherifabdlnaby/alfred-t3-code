@@ -19,7 +19,7 @@ const PULL_REQUEST_STYLES = {
 };
 
 function run(argv) {
-  const [selected = "", composer = "", currentMode = "", event = ""] = argv;
+  const [selected = "", composer = ""] = argv;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const home = $.getenv("HOME");
@@ -36,7 +36,6 @@ function run(argv) {
   const { projects } = data;
   const threads = data.threads.slice(0, setting("threads_shown", 15));
   const icons = Object.fromEntries(projects.map((p) => [p.projectId, p.icon]));
-  const mode = event === "tab" ? nextMode(currentMode, selected) : currentMode;
   const { name, search } = parseMessage(composer, data.models);
 
   const row = (uid, icon, title, subtitle, style, ref) => ({
@@ -86,22 +85,7 @@ function run(argv) {
 
   let rows;
   let select = parseRef(selected).uid;
-  const projectOf = (view) => projects.find((p) => view.startsWith("project:") && p.root === view.slice("project:".length));
-  const opened = projectOf(mode);
-  if (opened) {
-    rows = [
-      projectRow(opened, "project", `New thread in ${label(opened)}`, where(opened), STYLES.new),
-      ...data.threads.filter((t) => t.projectId === opened.projectId).map(threadRow),
-    ];
-    if (event === "tab") select = `project:${opened.projectId}`;
-  } else if (mode === "projects") {
-    rows = [
-      ...projects.map((p) => projectRow(p, "project", label(p), `${where(p)} · ⇥ its threads`, STYLES.project)),
-      separator,
-      ...threads.map(threadRow),
-    ];
-    if (event === "tab" && projects.length) select = `project:${(projectOf(currentMode) || projects[0]).projectId}`;
-  } else if (search !== null) {
+  if (search !== null) {
     const byId = Object.fromEntries(data.threads.map((t) => [t.threadId, t]));
     rows = searchThreads(search)
       .filter((hit) => byId[hit.threadId])
@@ -114,12 +98,11 @@ function run(argv) {
     });
   } else {
     const last = lastProject(projects);
-    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · ⇥ other projects`, STYLES.new)] : []), ...threads.map(threadRow)];
+    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · → other projects`, STYLES.new)] : []), ...threads.map(threadRow)];
   }
 
   const notice = projects.length ? "" : "No T3 Code projects yet. Add one in T3 Code.";
   return JSON.stringify({
-    ...(event === "tab" && { variables: { mode } }),
     update: {
       ids: {
         list: { data: { type: "basic", src: rows, select } },
@@ -127,12 +110,6 @@ function run(argv) {
       },
     },
   });
-}
-
-function nextMode(mode, selected) {
-  if (mode === "" || mode.startsWith("project:")) return "projects";
-  const ref = parseRef(selected);
-  return ref.kind === "project" ? `project:${ref.project}` : "";
 }
 
 function parseRef(text) {

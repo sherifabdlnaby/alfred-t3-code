@@ -21,54 +21,190 @@
         "region": "centre"
       },
       "type": "view",
-      "layout": "border",
-      "padding": 20,
-      "spacing": 10,
+      "layout": "stack",
       "components": [
         {
-          "constraints": {
-            "region": "top"
-          },
+          "constraints": {},
           "type": "view",
-          "layout": "inline",
-          "direction": "vertical",
-          "spacing": 4,
+          "layout": "border",
+          "padding": 20,
+          "spacing": 10,
           "components": [
             {
-              "id": "previewTitle",
-              "type": "label",
-              "text": "",
-              "linebreak": "wordwrap",
-              "font": {
-                "size": 18,
-                "weight": "semibold"
-              }
+              "constraints": {
+                "region": "top"
+              },
+              "type": "view",
+              "layout": "inline",
+              "direction": "vertical",
+              "spacing": 4,
+              "components": [
+                {
+                  "id": "previewTitle",
+                  "type": "label",
+                  "text": "",
+                  "linebreak": "wordwrap",
+                  "font": {
+                    "size": 18,
+                    "weight": "semibold"
+                  }
+                },
+                {
+                  "id": "previewMeta",
+                  "type": "label",
+                  "text": "",
+                  "colour": "secondaryLabelColor",
+                  "font": {
+                    "size": 13
+                  }
+                }
+              ]
             },
             {
-              "id": "previewMeta",
-              "type": "label",
+              "constraints": {
+                "region": "centre"
+              },
+              "id": "preview",
+              "type": "markdownarea",
+              "background": null,
+              "paragraphspacing": 4,
+              "behaviour": {
+                "mode": "replace",
+                "scroll": "end"
+              },
               "text": "",
-              "colour": "secondaryLabelColor",
-              "font": {
-                "size": 13
-              }
+              "focusable": false
             }
-          ]
+          ],
+          "id": "previewPane"
         },
         {
-          "constraints": {
-            "region": "centre"
-          },
-          "id": "preview",
-          "type": "markdownarea",
-          "background": null,
-          "paragraphspacing": 4,
+          "constraints": {},
+          "id": "projects",
+          "type": "dataview",
+          "placeholder": "No projects",
+          "spacing": 0,
           "behaviour": {
-            "mode": "replace",
-            "scroll": "end"
+            "selection": {
+              "wrap": "vertical"
+            }
           },
-          "text": "",
-          "focusable": false
+          "cell": {
+            "height": 48,
+            "root": {
+              "id": "cell",
+              "type": "view",
+              "layout": "border",
+              "padding": 8,
+              "spacing": 10,
+              "cornerradius": 6,
+              "components": [
+                {
+                  "constraints": {
+                    "region": "left",
+                    "size": 28,
+                    "position": "centre"
+                  },
+                  "id": "icon",
+                  "type": "imageview",
+                  "resize": "fit"
+                },
+                {
+                  "constraints": {
+                    "region": "centre",
+                    "position": "centre",
+                    "stretch": "horizontal"
+                  },
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "vertical",
+                  "spacing": 2,
+                  "components": [
+                    {
+                      "id": "title",
+                      "type": "label",
+                      "font": {
+                        "size": 14
+                      }
+                    },
+                    {
+                      "id": "subtitle",
+                      "type": "label",
+                      "font": {
+                        "size": "small"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "constraints": {
+                    "region": "right"
+                  },
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "components": [
+                    {
+                      "constraints": {
+                        "size": 12,
+                        "position": "centre"
+                      },
+                      "id": "prIcon",
+                      "type": "imageview"
+                    },
+                    {
+                      "constraints": {
+                        "size": 12,
+                        "position": "centre"
+                      },
+                      "id": "statusIcon",
+                      "type": "imageview"
+                    },
+                    {
+                      "constraints": {
+                        "size": {
+                          "width": 1
+                        }
+                      },
+                      "id": "ref",
+                      "type": "label",
+                      "hidden": true
+                    }
+                  ],
+                  "spacing": 6
+                }
+              ]
+            },
+            "init": {
+              "cell.background": null,
+              "title.colour": "labelColor",
+              "subtitle.colour": "secondaryLabelColor"
+            },
+            "selected": {
+              "cell.background": "alfredSelectedResultBackgroundColor",
+              "title.colour": "alfredSelectedResultTextColor",
+              "subtitle.colour": "alfredSelectedResultTextColor"
+            }
+          },
+          "data": {
+            "type": "basic",
+            "src": []
+          },
+          "events": [
+            {
+              "triggers": "changed",
+              "action": {
+                "type": "json",
+                "variables": {
+                  "target": "{value:projects.selected.ref.text}"
+                },
+                "src": {}
+              }
+            }
+          ],
+          "padding": 6,
+          "focusable": false,
+          "hidden": true
         }
       ]
     }
