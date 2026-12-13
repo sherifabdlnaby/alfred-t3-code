@@ -290,13 +290,24 @@
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>t3 &lt;message&gt;: the first row starts a new thread in your last project (Tab picks another project); the rows below send the message to a thread. ⌘ starts in a new git worktree (or opens a thread), ⌥ also opens the thread, ⌘1 to ⌘9 pick a row.
+	<string>## Usage
 
-In the message: @name finds any project, thread or repo (a repo not in T3 Code is added when you pick it). ?question waits for the reply and shows it in Large Type (copied). !sonnet, !opus, !fable (any part of a model id, newest wins, or a full id) picks the model; !low … !max, !ultrathink the effort; !fast fast mode. Without a model token, effort and fast apply to the row's own model (the thread's, the project's default, or T3 Code's). On a thread they switch its model before sending.
+Start a T3 Code thread, or message an existing one, via the `t3` keyword.
 
-t3ui opens the T3 Code window: the same rows, kept up to date, the selected thread's messages, and a message box (↩ send, ⌘↩ worktree, ⌥↩ send and open, ⌘O open in T3). Configure Workflow sets the keywords, counts, folders and extra models, and turns parts off.
+![Starting a thread](images/t3.png)
 
-T3 Code must be running.</string>
+* &lt;kbd&gt;↩&lt;/kbd&gt; Start a thread in the last project, or send to the selected thread.
+* &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Start the thread in a new git worktree, or open the selected thread in T3 Code.
+* &lt;kbd&gt;⌥&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Start or send, then open the thread.
+* &lt;kbd&gt;⇥&lt;/kbd&gt; Pick another project.
+
+Add `@name` to find any project, thread or repo, `?` to wait for the reply, and `!sonnet` or `!high` to pick the model and effort.
+
+Alternatively, see every thread's status and messages in a window via the `t3ui` keyword.
+
+![The T3 Code window](images/window.png)
+
+The keywords, the folders searched for repos, and which parts are on are set in the Workflow's Configuration.</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1B2C3D4-0001-4000-8000-000000000001</key>

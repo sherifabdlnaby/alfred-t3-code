@@ -1,6 +1,7 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: fills the list and the footer counts. $1 is the selected row's ref, kept selected. $2 is the composer
-// text ("@name" filters the list). $3 "init", when the window opens, also fills the project drop-down.
+// text ("@name" filters the list). $3 and $4 are the window's mode ("" for threads, "projects" for the project
+// list) and the project New thread uses. $5 "init" (window opens) or "tab" (switch mode).
 
 ObjC.import("stdlib");
 
@@ -8,6 +9,7 @@ const THREADS = 60;
 
 const STYLES = {
   new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
+  project: { symbol: "folder.fill", tint: "systemPurpleColor" },
   waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
   running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
   failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
@@ -17,6 +19,7 @@ const STYLES = {
 };
 
 function run(argv) {
+  const [selected = "", composer = "", currentMode = "", newProjectRoot = "", event = ""] = argv;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const home = $.getenv("HOME");
@@ -25,10 +28,11 @@ function run(argv) {
   const data = readSnapshot(root);
   if (!setting("show_threads", true)) data.threads = [];
   if (!setting("repo_search", true)) data.folders = [];
-  const { name } = parseMessage(argv[1] || "", data.models);
-  const shown = name === null ? { projects: [], folders: [], threads: data.threads.slice(0, THREADS) } : matchName(data, name);
   const { projects, threads } = data;
   const icons = Object.fromEntries(projects.map((p) => [p.projectId, p.icon]));
+  const newProject = projects.find((p) => p.root === newProjectRoot) || lastProject(projects);
+  const mode = event === "tab" ? (currentMode === "projects" ? "" : "projects") : currentMode;
+  const { name } = parseMessage(composer, data.models);
 
   const row = (uid, icon, title, subtitle, style, ref) => ({
     uid,
@@ -39,64 +43,69 @@ function run(argv) {
     "statusIcon.contenttintcolour": style.tint,
     "ref.text": JSON.stringify({ uid, ...ref, tint: style.tint }),
   });
+  const label = (p) => (p.scratch ? "No project" : p.title);
+  const where = (p) => (p.scratch ? "No project" : p.root.replace(home, "~"));
+  const projectRow = (p, kind, title, subtitle, style) =>
+    row(`${kind}:${p.projectId}`, { type: "file", src: p.icon }, title, subtitle, style, {
+      kind,
+      project: p.root,
+      title: p.title,
+      heading: `New thread in ${label(p)}`,
+      where: where(p),
+    });
+  const folderRow = (f) =>
+    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, STYLES.new, {
+      kind: "folder",
+      project: f.root,
+      title: f.folder,
+      heading: `New project: ${f.folder}`,
+      where: f.root.replace(home, "~"),
+    });
+  const threadRow = (t) =>
+    row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, STYLES[t.statusKey], {
+      kind: "thread",
+      thread: t.threadId,
+      title: t.title,
+      status: t.status,
+      project: t.projectTitle,
+      age: ago(t.updatedAt),
+    });
 
-  const rows = [
-    ...(name === null
-      ? [row("new", { type: "symbol", src: "square.and.pencil" }, "New thread", "In the project on the right · ⌘[ ⌘] switch", STYLES.new, { kind: "new" })]
-      : []),
-    ...shown.projects.map((p) => {
-      const where = p.scratch ? "No project" : p.root.replace(home, "~");
-      const title = p.scratch ? "No project" : p.title;
-      return row(`project:${p.projectId}`, { type: "file", src: p.icon }, title, where, STYLES.new, {
-        kind: "project",
-        project: p.root,
-        title: p.title,
-        heading: `New thread in ${title}`,
-        where,
-      });
-    }),
-    ...shown.folders.map((f) => {
-      const where = f.root.replace(home, "~");
-      return row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${where}`, STYLES.new, {
-        kind: "folder",
-        project: f.root,
-        title: f.folder,
-        heading: `New project: ${f.folder}`,
-        where,
-      });
-    }),
-    ...shown.threads.map((t) =>
-      row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, STYLES[t.statusKey], {
-        kind: "thread",
-        thread: t.threadId,
-        title: t.title,
-        status: t.status,
-        project: t.projectTitle,
-        age: ago(t.updatedAt),
-      }),
-    ),
-  ];
+  let rows;
+  let select = selectedUid(selected);
+  if (mode === "projects") {
+    rows = projects.map((p) => projectRow(p, "pick", label(p), where(p), STYLES.project));
+    if (event === "tab") select = `pick:${newProject.projectId}`;
+  } else if (name !== null) {
+    rows = matchName(data, name).map(({ type, item }) => {
+      if (type === "folder") return folderRow(item);
+      if (type === "thread") return threadRow(item);
+      return projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), STYLES.new);
+    });
+  } else {
+    rows = [
+      projectRow(newProject, "new", "New thread", `In ${label(newProject)} · ⇥ to change`, STYLES.new),
+      ...threads.slice(0, THREADS).map(threadRow),
+    ];
+    if (event === "tab") select = `new:${newProject.projectId}`;
+  }
 
   const count = (key) => threads.filter((t) => t.statusKey === key).length;
   const waiting = count("waiting");
   const running = count("running");
+  const notice =
+    mode === "projects"
+      ? "Pick the project for New thread · ↩ pick · ⇥ back"
+      : [running && `${running} running`, waiting && `${waiting} need${waiting === 1 ? "s" : ""} you`].filter(Boolean).join("  ·  ");
   return JSON.stringify({
+    variables: { mode, newProject: newProject.root },
     update: {
       ids: {
-        list: { data: { type: "basic", src: rows, select: selectedUid(argv[0]) } },
-        ...(argv[2] === "init" ? { projectPicker: pickerItems(data.projects) } : {}),
-        notice: { text: [running && `${running} running`, waiting && `${waiting} need${waiting === 1 ? "s" : ""} you`].filter(Boolean).join("  ·  ") },
+        list: { data: { type: "basic", src: rows, select } },
+        notice: { text: notice },
       },
     },
   });
-}
-
-// Set only when the window opens, so a refresh keeps the project the user picked.
-function pickerItems(projects) {
-  return {
-    items: projects.map((p) => ({ text: p.scratch ? "No project" : p.title, value: p.root })),
-    selected: lastProject(projects).root,
-  };
 }
 
 function selectedUid(ref) {

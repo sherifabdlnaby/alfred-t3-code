@@ -1,11 +1,11 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: acts on the composer text ($1, read with parseMessage) and the selected row ($2, its ref) through
 // the workflow's run.sh. A "?" message waits and shows the reply in the preview.
-// $3 is the mode: send (↩), worktree (⌘↩), open (⌥↩) or openthread (⌘O). $4 is the project in the drop-down,
-// used by the New thread row.
+// $3 is the mode: send (↩), worktree (⌘↩), open (⌥↩) or openthread (⌘O). $4 is the project New thread uses.
+// ↩ on a row of the project list picks that project for New thread and keeps the message.
 
 function run(argv) {
-  const [composer, refJson, mode, pickedProject] = argv;
+  const [composer, refJson, mode, newProject] = argv;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   const root = workflowDir();
@@ -22,6 +22,14 @@ function run(argv) {
     return notice("Pick a project or a thread first.", composer);
   }
 
+  const list = (args) => JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${args.map(quote).join(" ")}`));
+  if (ref.kind === "pick") {
+    const picked = list([JSON.stringify({ uid: `new:${ref.uid.split(":")[1]}` }), composer, "", ref.project]);
+    picked.update.ids.composer = { text: composer };
+    picked.update.ids.notice = { text: `New thread goes to ${ref.title}.` };
+    return JSON.stringify(picked);
+  }
+
   let env;
   if (mode === "openthread") {
     if (ref.kind !== "thread") return notice("⌘O opens a thread. Pick a thread first.");
@@ -29,10 +37,6 @@ function run(argv) {
   } else if (!text.trim()) {
     return notice("Type a message first.", composer);
   } else if (ref.kind === "new" || ref.kind === "project" || ref.kind === "folder") {
-    if (ref.kind === "new") {
-      const picked = data.projects.find((p) => p.root === pickedProject) || lastProject(data.projects);
-      Object.assign(ref, { project: picked.root, title: picked.title });
-    }
     env = {
       action: "start",
       project: ref.project,
@@ -62,9 +66,9 @@ function run(argv) {
 
   const done = env.action === "start" ? `Started a thread in ${ref.title}.` : `Sent to ${ref.title}.`;
   app.doShellScript(`${quote(`${root}/data.js`)} refresh`);
-  const refreshed = JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${quote(refJson)}`));
+  const refreshed = list([refJson, "", "", newProject || ""]);
   refreshed.update.ids.composer = { text: "" };
-  refreshed.variables = { query: "" };
+  refreshed.variables.query = "";
   refreshed.update.ids.notice = { text: msg.ask ? `Answer from ${ref.title}:` : done };
   if (msg.ask) refreshed.update.ids.preview = { behaviour: { mode: "replace", scroll: "start" }, text: reply };
   return JSON.stringify(refreshed);

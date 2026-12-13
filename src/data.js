@@ -48,9 +48,12 @@ function load(cache) {
   );
 
   const titles = Object.fromEntries(rows.map((p) => [p.project_id, p.title]));
-  const jobs = rows.map((p) => `'${t3}' thread list --json --project '${p.workspace_root}' &`).join(" ");
-  const threads = app
-    .doShellScript(`${jobs} wait`)
+  // One file per project: parallel writes into one pipe interleave once an output passes the pipe's atomic size.
+  const jobs = rows.map((p, i) => `'${t3}' thread list --json --project '${p.workspace_root}' > "$dir/${i}" &`).join(" ");
+  const lists = app.doShellScript(
+    `dir=$(mktemp -d); ${jobs} wait; for f in $(ls "$dir" | sort -n); do cat "$dir/$f"; echo; done; rm -rf "$dir"`,
+  );
+  const threads = lists
     .split(/\r|\n/)
     .filter(Boolean)
     .flatMap((l) => JSON.parse(l))

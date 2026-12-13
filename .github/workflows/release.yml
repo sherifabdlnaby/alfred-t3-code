@@ -147,7 +147,8 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
-      contents: read # reads tags + PR metadata via GH_TOKEN; no push
+      contents: read # reads tags via GH_TOKEN; no push
+      pull-requests: read # finds the merged PR and its bump label (a private repo needs it)
     outputs:
       new_tag: ${{ steps.compute.outputs.new_tag }}
       prerelease: ${{ steps.compute.outputs.prerelease }}

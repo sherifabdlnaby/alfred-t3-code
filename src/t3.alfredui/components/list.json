@@ -115,6 +115,8 @@
         "args": [
           "",
           "{var:query}",
+          "",
+          "",
           "init"
         ]
       }
@@ -124,10 +126,7 @@
       "action": {
         "type": "script",
         "src": "./scripts/preview.js",
-        "args": [
-          "{value:list.selected.ref.text}",
-          "{value:projectPicker.selected.text}"
-        ],
+        "args": "{value:list.selected.ref.text}",
         "variables": {
           "selected": "{value:list.selected.ref.text}"
         },
