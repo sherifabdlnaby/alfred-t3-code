@@ -1,6 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
 // Alfred UI: acts on the composer text ($1, read with parseMessage) and the selected row ($2, its ref) through
-// the workflow's run.sh. A "?" message waits and shows the reply in the preview.
+// the workflow's run.sh.
 // $3 is the mode: send (↩), worktree (⌘↩), open (⌥↩) or openthread (⌘O).
 
 function run(argv) {
@@ -12,7 +12,6 @@ function run(argv) {
   const data = readSnapshot(root);
   const msg = parseMessage(composer, data.models);
   const { text } = msg;
-  if (msg.ask && !setting("ask_enabled", true)) return notice("Asking with ? is off in Configure Workflow.", composer);
 
   let ref;
   try {
@@ -44,12 +43,11 @@ function run(argv) {
     ref.kind === "thread"
       ? data.threads.find((t) => t.threadId === ref.thread)?.modelSelection
       : project?.modelSelection || data.models.default;
-  Object.assign(env, runFor(msg, base || data.models.default, data.models).run, msg.ask ? { print_reply: "1" } : {});
+  Object.assign(env, runFor(msg, base || data.models.default, data.models).run);
 
   const assignments = Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`).join(" ");
-  let reply;
   try {
-    reply = app.doShellScript(`${assignments} ${quote(`${root}/run.sh`)} ${quote(text)}`);
+    app.doShellScript(`${assignments} ${quote(`${root}/run.sh`)} ${quote(text)}`);
   } catch (e) {
     return notice(`Could not send: ${e.message.split("\n").pop()} Check that T3 Code is running, then press ↩ again.`, composer);
   }
@@ -60,8 +58,7 @@ function run(argv) {
   const refreshed = JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${quote(refJson)}`));
   refreshed.update.ids.composer = { text: "" };
   refreshed.variables.query = "";
-  refreshed.update.ids.notice = { text: msg.ask ? `Answer from ${ref.title}:` : done };
-  if (msg.ask) refreshed.update.ids.preview = { behaviour: { mode: "replace", scroll: "start" }, text: reply };
+  refreshed.update.ids.notice = { text: done };
   return JSON.stringify(refreshed);
 }
 

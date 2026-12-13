@@ -34,17 +34,16 @@ function run(argv) {
   }
 
   const msg = parseMessage(query, models);
-  if (msg.ask && !setting("ask_enabled", true)) {
-    return output([{ title: "Asking with ? is off", subtitle: "Turn it on in Configure Workflow, or remove the ?", valid: false }]);
-  }
-
   if (msg.name !== null) {
     const rows = matchName({ projects, folders, threads }, msg.name)
-      .map(({ type, item }) => {
-        if (type === "folder") return folderRow(item, msg, models);
-        if (type === "thread") return threadRow(item, msg, models);
+      .flatMap(({ type, item }, i, all) => {
+        if (type === "folder") return [folderRow(item, msg, models)];
+        if (type === "thread") {
+          const first = !msg.name && all[i - 1]?.type === "project";
+          return [...(first ? [{ title: "Recent threads", valid: false, icon: { path: "separator.png" } }] : []), threadRow(item, msg, models)];
+        }
         const row = projectRow(item, msg, models);
-        return msg.name ? { ...row, title: `New thread in ${row.title}` } : row;
+        return [msg.name ? { ...row, title: `New thread in ${row.title}` } : row];
       })
       .slice(0, MATCHES);
     return output(rows.length ? rows : [{ title: `Nothing matches @${msg.name}`, subtitle: "Try another name", valid: false }]);
@@ -57,7 +56,7 @@ function run(argv) {
 }
 
 function describe(verb, msg, label) {
-  return `${msg.ask ? "Ask" : verb}${label ? ` (${label})` : ""}: ${msg.text}`;
+  return `${verb}${label ? ` (${label})` : ""}: ${msg.text}`;
 }
 
 function projectRow(p, msg, models, isDefault = false) {

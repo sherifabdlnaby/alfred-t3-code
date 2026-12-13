@@ -60,7 +60,7 @@ class DemoCase(unittest.TestCase):
         return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
 
     def commands(self):
-        """Every osascript / open / pbcopy call run.sh made."""
+        """Every osascript / open call run.sh made."""
         log = self.demo / "commands.log"
         return log.read_text() if log.exists() else ""
 

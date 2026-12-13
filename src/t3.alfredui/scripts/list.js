@@ -52,6 +52,7 @@ function run(argv) {
       heading: `New thread in ${label(p)}`,
       where: where(p),
     });
+  const separator = { uid: "separator", "title.text": "Recent threads", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
   const folderRow = (f) =>
     row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, STYLES.new, {
       kind: "folder",
@@ -81,13 +82,17 @@ function run(argv) {
     ];
     if (event === "tab") select = `project:${opened.projectId}`;
   } else if (mode === "projects") {
-    rows = [...projects.map((p) => projectRow(p, "project", label(p), `${where(p)} · ⇥ its threads`, STYLES.project)), ...threads.slice(0, THREADS).map(threadRow)];
+    rows = [
+      ...projects.map((p) => projectRow(p, "project", label(p), `${where(p)} · ⇥ its threads`, STYLES.project)),
+      separator,
+      ...threads.slice(0, THREADS).map(threadRow),
+    ];
     if (event === "tab") select = `project:${(projectOf(currentMode) || projects[0]).projectId}`;
   } else if (name !== null) {
-    rows = matchName(data, name).map(({ type, item }) => {
-      if (type === "folder") return folderRow(item);
-      if (type === "thread") return threadRow(item);
-      return projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), STYLES.new);
+    rows = matchName(data, name).flatMap(({ type, item }, i, all) => {
+      if (type === "folder") return [folderRow(item)];
+      if (type === "thread") return [...(!name && all[i - 1]?.type === "project" ? [separator] : []), threadRow(item)];
+      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), STYLES.new)];
     });
   } else {
     const last = lastProject(projects);

@@ -20,10 +20,6 @@
       "src": "variable",
       "scriptenv": true
     },
-    "ask_enabled": {
-      "src": "variable",
-      "scriptenv": true
-    },
     "extra_models": {
       "src": "variable",
       "scriptenv": true

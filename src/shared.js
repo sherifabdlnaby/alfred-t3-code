@@ -1,5 +1,5 @@
 // Loaded with eval by data.js, t3.js and the Alfred UI scripts: where data.js keeps its snapshot, a fast read,
-// and how t3.js and the Alfred UI read a message: "@name" filter, "?" ask, "!model", "!effort" and "!fast".
+// and how t3.js and the Alfred UI read a message: "@name" filter, "!model", "!effort" and "!fast".
 
 const SNAPSHOT_FRESH_SECONDS = 5;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
@@ -108,14 +108,11 @@ function parseMessage(query, models) {
     return " ";
   });
 
-  text = text.trim();
-  const ask = text.startsWith("?");
-  if (ask) text = text.slice(1).trim();
-  return { text, name, ask, model, effort, fast };
+  return { text: text.trim(), name, model, effort, fast };
 }
 
 function runFor(msg, base, models) {
-  const run = msg.ask ? { ask: "1" } : {};
+  const run = {};
   if (!msg.model && !msg.effort && !msg.fast) return { run, label: "" };
   const selection = msg.model || base;
   const driver = models?.drivers?.[selection.instanceId] || selection.instanceId;
