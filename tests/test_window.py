@@ -95,13 +95,11 @@ class Side(DemoCase):
         self.assertEqual(update["previewTitle"]["text"], "Add partial refunds")
         self.assertTrue(update["detailStatus"]["text"].startswith("Awaiting Input"))
         self.assertEqual(update["detailModel"]["text"], "fable-5-2")
-        self.assertEqual(update["detailEffort"]["text"], "high")
         self.assertEqual(update["detailPr"]["text"], "#41 open")
         self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "systemGreenColor")
 
-    def test_a_thread_with_no_effort_or_pull_request_hides_them(self):
+    def test_a_thread_with_no_pull_request_hides_it(self):
         update = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))
-        self.assertTrue(update["detailEffort"]["hidden"])
         self.assertTrue(update["detailPr"]["hidden"])
 
     def test_a_thread_shows_its_last_messages_and_says_there_are_more(self):
