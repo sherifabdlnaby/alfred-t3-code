@@ -20,7 +20,7 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 | `⌃↩` | | Open the thread's pull request |
 | `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
-With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: a message box, the same list, and your projects on the right. The window has its own keys, and its footer shows the keys for the selected row:
+With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: a message box and the same list. On the right, a thread shows its status, model, effort, pull request and latest messages; any other row shows your projects. The window has its own keys, and its footer shows the keys for the selected row:
 
 | Key | On New thread | On a thread |
 | --- | --- | --- |

@@ -174,7 +174,7 @@ function threadView(thread, msg, models) {
 
 function latestReply(thread) {
   try {
-    const out = JSON.parse(app.doShellScript(`${t3Command()} thread show --json --messages 6 -- ${shellQuote(thread.threadId)}`));
+    const out = JSON.parse(app.doShellScript(previewCommand(thread.threadId)));
     const replies = out.messages.filter((m) => m.role === "assistant" && m.text);
     return replies.length ? replies[replies.length - 1].text : "";
   } catch (e) {

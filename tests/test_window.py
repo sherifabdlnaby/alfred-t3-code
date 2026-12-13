@@ -1,6 +1,7 @@
 """The T3 Code window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
 
 import json
+import time
 import unittest
 
 from support import DemoCase
@@ -62,7 +63,7 @@ class Projects(DemoCase):
         self.assertEqual(self.window("projects.js", "changed", "list", ios), {})
 
     def test_the_thread_list_leaves_the_target_alone_while_the_arrows_are_in_the_projects(self):
-        self.assertEqual(self.window("selected.js", json.dumps({"kind": "thread", "thread": "t-crash"}), "projects"), {})
+        self.assertEqual(self.window("preview.js", json.dumps({"kind": "thread", "thread": "t-crash"}), "projects"), {})
 
     def test_enter_on_a_picked_project_starts_a_thread_there(self):
         update = ids(self.window("submit.js", "fix the build", self.project_refs()["ios-app"], "send"))
@@ -70,15 +71,71 @@ class Projects(DemoCase):
         self.assertEqual(update["notice"]["text"], "Started a thread in ios-app.")
 
 
-class Footer(DemoCase):
-    def test_new_thread_shows_the_start_keys(self):
-        new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
-        self.assertIn("⇧⌘↩ Worktree", ids(self.window("selected.js", new, "list"))["keys"]["text"])
+class Side(DemoCase):
+    def refs(self):
+        return {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}
 
-    def test_open_pr_shows_only_for_a_thread_with_one(self):
-        rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}
-        self.assertIn("⌘P Open PR", ids(self.window("selected.js", rows["Add partial refunds"], "list"))["keys"]["text"])
-        self.assertNotIn("⌘P", ids(self.window("selected.js", rows["Crash on launch in iOS 27"], "list"))["keys"]["text"])
+    def test_a_thread_shows_its_details(self):
+        update = ids(self.window("preview.js", self.refs()["Add partial refunds"], "list"))
+        self.assertFalse(update["threadPane"]["hidden"])
+        self.assertTrue(update["projectsPane"]["hidden"])
+        self.assertEqual(update["previewTitle"]["text"], "Add partial refunds")
+        self.assertTrue(update["detailStatus"]["text"].startswith("Awaiting Input"))
+        self.assertEqual(update["detailModel"]["text"], "fable-5-2")
+        self.assertEqual(update["detailEffort"]["text"], "high")
+        self.assertEqual(update["detailPr"]["text"], "#41 open")
+        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "systemGreenColor")
+
+    def test_a_thread_with_no_effort_or_pull_request_hides_them(self):
+        update = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))
+        self.assertTrue(update["detailEffort"]["hidden"])
+        self.assertTrue(update["detailPr"]["hidden"])
+
+    def test_a_thread_shows_its_last_messages_and_says_there_are_more(self):
+        text = ids(self.window("preview.js", self.refs()["Fix flaky checkout test"], "list"))["preview"]["text"]
+        self.assertTrue(text.startswith("*⋯ Earlier messages are in T3 Code.*"))
+        self.assertNotIn("Checkout is flaky again.", text)
+        self.assertIn("> Why does checkout fail on CI?", text)
+
+    def test_a_short_thread_shows_every_message_with_no_more_line(self):
+        ref = json.loads(self.refs()["Crash on launch in iOS 27"])
+        previews = self.snapshot.parent / "previews"
+        previews.mkdir(parents=True, exist_ok=True)
+        (previews / "t-crash.json").write_text(json.dumps({"updatedAt": ref["updatedAt"], "messages": [{"role": "user", "text": "It crashes."}]}))
+        self.assertEqual(ids(self.window("preview.js", json.dumps(ref), "list"))["preview"]["text"], "> It crashes.")
+
+    def test_a_thread_shows_its_saved_messages_and_updates_them_in_the_background(self):
+        self.build_snapshot()
+        thread = json.loads(self.snapshot.read_text())["threads"][0]
+        ref = json.loads(self.refs()[thread["title"]])
+        loads = self.preview_loads()
+        self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}), "list")
+        self.assertEqual(self.preview_loads(), loads)
+
+        update = ids(self.window("preview.js", json.dumps({**ref, "updatedAt": "2099-01-01T00:00:00Z"}), "list"))
+        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
+        deadline = time.time() + 10
+        while self.preview_loads() == loads and time.time() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(self.preview_loads(), loads + 1)
+
+    def test_works_when_alfred_passes_no_t3_command(self):
+        home = self.demo / "home"
+        (home / ".local" / "bin").mkdir(parents=True)
+        (home / ".local" / "bin" / "t3").symlink_to(self.env["T3_BIN"])
+        update = ids(self.window("preview.js", self.refs()["Fix flaky checkout test"], "list", T3_BIN=None, HOME=home))
+        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
+
+    def test_new_thread_shows_the_projects_and_the_start_keys(self):
+        update = ids(self.window("preview.js", self.refs()["New thread"], "list"))
+        self.assertTrue(update["threadPane"]["hidden"])
+        self.assertFalse(update["projectsPane"]["hidden"])
+        self.assertIn("⇧⌘↩ Worktree", update["keys"]["text"])
+
+    def test_open_pr_key_shows_only_for_a_thread_with_one(self):
+        refs = self.refs()
+        self.assertIn("⌘P Open PR", ids(self.window("preview.js", refs["Add partial refunds"], "list"))["keys"]["text"])
+        self.assertNotIn("⌘P", ids(self.window("preview.js", refs["Crash on launch in iOS 27"], "list"))["keys"]["text"])
 
 
 class Submit(DemoCase):

@@ -3,7 +3,7 @@
 const SNAPSHOT_FRESH_SECONDS = 5;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
 // the snapshot instead of reading an old one.
-const SNAPSHOT_VERSION = 4;
+const SNAPSHOT_VERSION = 5;
 
 function setting(name, fallback) {
   const value = $.NSProcessInfo.processInfo.environment.objectForKey(name);
@@ -30,6 +30,26 @@ function cacheDir() {
   const value = $.NSProcessInfo.processInfo.environment.objectForKey("alfred_workflow_cache");
   if (!value.isNil()) return value.js;
   return `${setting("HOME", $.NSHomeDirectory().js)}/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread`;
+}
+
+// The window's preview of a thread is its latest messages from "t3 thread show", saved with the thread's updatedAt.
+function previewCommand(threadId) {
+  return `${t3Command()} thread show --json --messages 6 -- ${shellQuote(threadId)}`;
+}
+
+function previewFile(threadId) {
+  return `${cacheDir()}/previews/${threadId.replace(/[^\w-]/g, "_")}.json`;
+}
+
+function readPreview(threadId) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError(previewFile(threadId), $.NSUTF8StringEncoding, null);
+  return text.isNil() ? null : JSON.parse(text.js);
+}
+
+function savePreview(threadId, updatedAt, messages) {
+  const file = previewFile(threadId);
+  $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(file).stringByDeletingLastPathComponent, true, $(), null);
+  $(JSON.stringify({ updatedAt, messages })).writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, null);
 }
 
 function readSnapshot(root) {
@@ -165,8 +185,36 @@ function runFor(msg, base, models) {
   const driver = models?.drivers?.[selection.instanceId] || selection.instanceId;
   const options = [msg.effort && `${EFFORT_OPTION[driver] || "effort"}=${msg.effort}`, msg.fast && "fastMode=true"].filter(Boolean);
   Object.assign(run, { provider: selection.instanceId, model: selection.model, model_options: options.join(",") });
-  const name = selection.model.split("/").pop().replace(/^claude-/, "");
-  return { run, label: [name, msg.effort, msg.fast && "fast"].filter(Boolean).join(" · ") };
+  return { run, label: [modelName(selection), msg.effort, msg.fast && "fast"].filter(Boolean).join(" · ") };
+}
+
+function modelName(selection) {
+  return selection.model.split("/").pop().replace(/^claude-/, "");
+}
+
+function effortOptionIds() {
+  return Object.values(EFFORT_OPTION);
+}
+
+// Alfred UI symbols and colours for a row's status (by statusKey, or "new" and "project") and for a pull request state.
+function statusStyle(key) {
+  return {
+    new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
+    project: { symbol: "folder.fill", tint: "systemPurpleColor" },
+    waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
+    running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
+    failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
+    done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
+    settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
+  }[key];
+}
+
+function pullRequestStyle(state) {
+  return {
+    open: { symbol: "arrow.triangle.pull", tint: "systemGreenColor" },
+    merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
+    closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
+  }[state];
 }
 
 // Relies on data.js sorting projects by newest thread activity, with "No project" last.

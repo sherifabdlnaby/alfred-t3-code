@@ -165,6 +165,12 @@
                 "ids": {
                   "keys": {
                     "text": "↩ Start   ⌘↩ Start and open   ⇧⌘↩ Worktree   ← Threads"
+                  },
+                  "threadPane": {
+                    "hidden": true
+                  },
+                  "projectsPane": {
+                    "hidden": false
                   }
                 }
               },
@@ -194,7 +200,7 @@
             },
             {
               "type": "script",
-              "src": "./scripts/selected.js",
+              "src": "./scripts/preview.js",
               "args": [
                 "{value:list.selected.ref.text}",
                 "{var:nav}"
@@ -206,7 +212,7 @@
       "components": [
         "{file:components/composer.json}",
         "{file:components/list.json}",
-        "{file:components/projects.json}",
+        "{file:components/side.json}",
         "{file:components/footer.json}"
       ]
     },

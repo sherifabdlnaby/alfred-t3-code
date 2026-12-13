@@ -3,21 +3,6 @@
 
 ObjC.import("stdlib");
 
-const STYLES = {
-  new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
-  project: { symbol: "folder.fill", tint: "systemPurpleColor" },
-  waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
-  running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
-  failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
-  done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
-  settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
-};
-const PULL_REQUEST_STYLES = {
-  open: { symbol: "arrow.triangle.pull", tint: "systemGreenColor" },
-  merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
-  closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
-};
-
 function run(argv) {
   const [selected = "", composer = ""] = argv;
   const app = Application.currentApplication();
@@ -61,7 +46,7 @@ function run(argv) {
     });
   const separator = { uid: "separator", "prIcon.hidden": true, "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
   const folderRow = (f) =>
-    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, STYLES.new, {
+    row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, statusStyle("new"), {
       kind: "folder",
       project: f.root,
       title: f.folder,
@@ -69,7 +54,7 @@ function run(argv) {
       where: f.root.replace(home, "~"),
     });
   const threadRow = (t) => ({
-    ...row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, STYLES[t.statusKey], {
+    ...row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, statusStyle(t.statusKey), {
       kind: "thread",
       thread: t.threadId,
       title: t.title,
@@ -77,9 +62,14 @@ function run(argv) {
       project: t.projectTitle,
       age: ago(t.updatedAt),
       updatedAt: t.updatedAt,
+      statusKey: t.statusKey,
+      model: modelName(t.modelSelection),
+      effort: t.effort,
       pullRequest: t.pullRequest?.url,
+      pullRequestNumber: t.pullRequest?.number,
+      pullRequestState: t.pullRequest?.state,
     }),
-    ...(t.pullRequest && pullRequestIcon(PULL_REQUEST_STYLES[t.pullRequest.state])),
+    ...(t.pullRequest && pullRequestIcon(pullRequestStyle(t.pullRequest.state))),
   });
   const pullRequestIcon = (style) => ({ "prIcon.hidden": false, "prIcon.image": { type: "symbol", src: style.symbol }, "prIcon.contenttintcolour": style.tint });
 
@@ -94,11 +84,11 @@ function run(argv) {
     rows = matchName(data, name).flatMap(({ type, item }, i, all) => {
       if (type === "folder") return [folderRow(item)];
       if (type === "thread") return [...(!name && all[i - 1]?.type === "project" ? [separator] : []), threadRow(item)];
-      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), STYLES.new)];
+      return [projectRow(item, "project", name ? `New thread in ${label(item)}` : label(item), where(item), statusStyle("new"))];
     });
   } else {
     const last = lastProject(projects);
-    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · → other projects`, STYLES.new)] : []), ...threads.map(threadRow)];
+    rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · → other projects`, statusStyle("new"))] : []), ...threads.map(threadRow)];
   }
 
   const notice = projects.length ? "" : "No T3 Code projects yet. Add one in T3 Code.";

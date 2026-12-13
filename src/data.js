@@ -1,6 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
-// Saves T3 Code's projects and threads as snapshot.json in the workflow cache and prints it. "refresh" saves without
-// printing.
+// Saves T3 Code's projects and threads as snapshot.json in the workflow cache and prints it. Modes: "refresh" saves
+// without printing, then saves the previews of the top threads; "preview <threadId> <updatedAt>" saves one preview.
 // Projects come from T3 Code's state database because the t3 CLI has no command that lists projects.
 
 ObjC.import("stdlib");
@@ -22,10 +22,12 @@ const ICON_FILES = [
 eval($.NSString.stringWithContentsOfFileEncodingError(`${scriptDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
 const t3 = t3Command();
 const SCRATCH = `${t3Home()}/scratch`;
+const PREVIEWS_SAVED = 20;
 
 function run(argv) {
   const cache = cacheDir();
   const files = $.NSFileManager.defaultManager;
+  if (argv[0] === "preview") return savePreviews([{ threadId: argv[1], updatedAt: argv[2] }]), "";
   const marker = refreshMarker();
   files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(cache, true, $(), null);
   $("").writeToFileAtomicallyEncodingError(marker, true, $.NSUTF8StringEncoding, null);
@@ -36,7 +38,31 @@ function run(argv) {
   } finally {
     files.removeItemAtPathError(marker, null);
   }
-  return argv[0] === "refresh" ? "" : JSON.stringify(snapshot);
+  if (argv[0] !== "refresh") return JSON.stringify(snapshot);
+  savePreviews(snapshot.threads.slice(0, PREVIEWS_SAVED).filter((t) => readPreview(t.threadId)?.updatedAt !== t.updatedAt));
+  return "";
+}
+
+function savePreviews(threads) {
+  if (!threads.length) return;
+  const jobs = threads.map((t, i) => `${previewCommand(t.threadId)} > "$dir/${i}" &`).join(" ");
+  const outputs = app.doShellScript(`dir=$(mktemp -d); ${jobs} wait; for f in "$dir"/*; do printf '%s ' "\${f##*/}"; tr -d '\\n' < "$f"; echo; done; rm -rf "$dir"`);
+  outputs.split(/\r|\n/).forEach((line) => {
+    const [, i, json] = line.match(/^(\d+) (.*)$/) || [];
+    try {
+      savePreview(threads[i].threadId, threads[i].updatedAt, JSON.parse(json).messages);
+    } catch (e) {}
+  });
+}
+
+// The t3 CLI does not report a thread's effort; T3 Code's state database has it for threads that set one.
+function threadEfforts() {
+  const sql = "select thread_id, model_selection_json from projection_threads where model_selection_json like '%options%'";
+  const rows = JSON.parse(app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]");
+  const ids = effortOptionIds();
+  return Object.fromEntries(
+    rows.map((r) => [r.thread_id, (JSON.parse(r.model_selection_json).options || []).find((o) => ids.includes(o.id))?.value]).filter(([, v]) => v),
+  );
 }
 
 function load(cache) {
@@ -48,6 +74,7 @@ function load(cache) {
   );
 
   const titles = Object.fromEntries(rows.map((p) => [p.project_id, p.title]));
+  const efforts = threadEfforts();
   // One file per project: parallel writes into one pipe interleave once an output passes the pipe's atomic size.
   const jobs = rows.map((p, i) => `${t3} thread list --json --project ${shellQuote(p.workspace_root)} > "$dir/${i}" &`).join(" ");
   const lists = app.doShellScript(
@@ -65,6 +92,7 @@ function load(cache) {
       projectId: t.projectId,
       projectTitle: titles[t.projectId],
       modelSelection: { instanceId: t.providerInstanceId, model: t.model },
+      effort: efforts[t.threadId] || "",
       ...statusOf(t),
       settled: t.settled,
       updatedAt: t.updatedAt,

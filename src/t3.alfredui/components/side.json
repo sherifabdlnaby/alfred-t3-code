@@ -1,0 +1,358 @@
+{
+  "constraints": {
+    "region": "centre"
+  },
+  "type": "view",
+  "layout": "border",
+  "components": [
+    {
+      "constraints": {
+        "region": "left",
+        "size": {
+          "width": 1
+        }
+      },
+      "type": "view",
+      "layout": "stack",
+      "background": "separatorColor"
+    },
+    {
+      "constraints": {
+        "region": "centre"
+      },
+      "type": "view",
+      "layout": "stack",
+      "components": [
+        {
+          "constraints": {},
+          "type": "view",
+          "layout": "border",
+          "padding": 20,
+          "spacing": 10,
+          "components": [
+            {
+              "constraints": {
+                "region": "top"
+              },
+              "type": "view",
+              "layout": "inline",
+              "direction": "vertical",
+              "spacing": 4,
+              "components": [
+                {
+                  "id": "previewTitle",
+                  "type": "label",
+                  "text": "",
+                  "linebreak": "wordwrap",
+                  "font": {
+                    "size": 18,
+                    "weight": "semibold"
+                  }
+                },
+                {
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "spacing": 5,
+                  "components": [
+                    {
+                      "constraints": {
+                        "size": 13,
+                        "position": "centre"
+                      },
+                      "id": "detailStatusIcon",
+                      "type": "imageview",
+                      "contenttintcolour": "secondaryLabelColor"
+                    },
+                    {
+                      "id": "detailStatus",
+                      "type": "label",
+                      "text": "",
+                      "colour": "secondaryLabelColor",
+                      "font": {
+                        "size": 13
+                      }
+                    },
+                    {
+                      "constraints": {
+                        "size": {
+                          "width": 8
+                        }
+                      },
+                      "type": "view",
+                      "layout": "stack"
+                    },
+                    {
+                      "constraints": {
+                        "size": 13,
+                        "position": "centre"
+                      },
+                      "id": "detailModelIcon",
+                      "type": "imageview",
+                      "contenttintcolour": "secondaryLabelColor",
+                      "image": {
+                        "type": "symbol",
+                        "src": "cpu"
+                      }
+                    },
+                    {
+                      "id": "detailModel",
+                      "type": "label",
+                      "text": "",
+                      "colour": "secondaryLabelColor",
+                      "font": {
+                        "size": 13
+                      }
+                    },
+                    {
+                      "constraints": {
+                        "size": {
+                          "width": 8
+                        }
+                      },
+                      "type": "view",
+                      "layout": "stack"
+                    },
+                    {
+                      "constraints": {
+                        "size": 13,
+                        "position": "centre"
+                      },
+                      "id": "detailEffortIcon",
+                      "type": "imageview",
+                      "contenttintcolour": "secondaryLabelColor",
+                      "image": {
+                        "type": "symbol",
+                        "src": "gauge.with.dots.needle.67percent"
+                      }
+                    },
+                    {
+                      "id": "detailEffort",
+                      "type": "label",
+                      "text": "",
+                      "colour": "secondaryLabelColor",
+                      "font": {
+                        "size": 13
+                      }
+                    },
+                    {
+                      "constraints": {
+                        "size": {
+                          "width": 8
+                        }
+                      },
+                      "type": "view",
+                      "layout": "stack"
+                    },
+                    {
+                      "constraints": {
+                        "size": 13,
+                        "position": "centre"
+                      },
+                      "id": "detailPrIcon",
+                      "type": "imageview",
+                      "contenttintcolour": "secondaryLabelColor"
+                    },
+                    {
+                      "id": "detailPr",
+                      "type": "label",
+                      "text": "",
+                      "colour": "secondaryLabelColor",
+                      "font": {
+                        "size": 13
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "constraints": {
+                "region": "centre"
+              },
+              "id": "preview",
+              "type": "markdownarea",
+              "background": null,
+              "paragraphspacing": 4,
+              "behaviour": {
+                "mode": "replace",
+                "scroll": "end"
+              },
+              "text": "",
+              "focusable": false
+            }
+          ],
+          "id": "threadPane",
+          "hidden": true
+        },
+        {
+          "constraints": {},
+          "type": "view",
+          "layout": "border",
+          "spacing": 4,
+          "components": [
+            {
+              "constraints": {
+                "region": "top",
+                "insets": {
+                  "top": 10,
+                  "left": 14
+                }
+              },
+              "type": "label",
+              "text": "New thread in",
+              "colour": "secondaryLabelColor",
+              "font": {
+                "size": "small"
+              }
+            },
+            {
+              "constraints": {
+                "region": "centre"
+              },
+              "id": "projects",
+              "type": "dataview",
+              "placeholder": "No T3 Code projects yet",
+              "spacing": 0,
+              "behaviour": {
+                "selection": {
+                  "wrap": "vertical",
+                  "allowempty": true
+                }
+              },
+              "cell": {
+                "height": 48,
+                "root": {
+                  "id": "cell",
+                  "type": "view",
+                  "layout": "border",
+                  "padding": 8,
+                  "spacing": 10,
+                  "cornerradius": 6,
+                  "components": [
+                    {
+                      "constraints": {
+                        "region": "left",
+                        "size": 28,
+                        "position": "centre"
+                      },
+                      "id": "icon",
+                      "type": "imageview",
+                      "resize": "fit"
+                    },
+                    {
+                      "constraints": {
+                        "region": "centre",
+                        "position": "centre",
+                        "stretch": "horizontal"
+                      },
+                      "type": "view",
+                      "layout": "inline",
+                      "direction": "vertical",
+                      "spacing": 2,
+                      "components": [
+                        {
+                          "id": "title",
+                          "type": "label",
+                          "font": {
+                            "size": 14
+                          }
+                        },
+                        {
+                          "id": "subtitle",
+                          "type": "label",
+                          "font": {
+                            "size": "small"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "constraints": {
+                        "region": "right"
+                      },
+                      "type": "view",
+                      "layout": "inline",
+                      "direction": "horizontal",
+                      "components": [
+                        {
+                          "constraints": {
+                            "size": 12,
+                            "position": "centre"
+                          },
+                          "id": "prIcon",
+                          "type": "imageview"
+                        },
+                        {
+                          "constraints": {
+                            "size": 12,
+                            "position": "centre"
+                          },
+                          "id": "statusIcon",
+                          "type": "imageview"
+                        },
+                        {
+                          "constraints": {
+                            "size": {
+                              "width": 1
+                            }
+                          },
+                          "id": "ref",
+                          "type": "label",
+                          "hidden": true
+                        }
+                      ],
+                      "spacing": 6
+                    }
+                  ]
+                },
+                "init": {
+                  "cell.background": null,
+                  "title.colour": "labelColor",
+                  "subtitle.colour": "secondaryLabelColor"
+                },
+                "selected": {
+                  "cell.background": "alfredSelectedResultBackgroundColor",
+                  "title.colour": "alfredSelectedResultTextColor",
+                  "subtitle.colour": "alfredSelectedResultTextColor"
+                }
+              },
+              "data": {
+                "type": "basic",
+                "src": []
+              },
+              "events": [
+                {
+                  "triggers": "preload",
+                  "action": {
+                    "type": "script",
+                    "src": "./scripts/projects.js",
+                    "args": [
+                      "load"
+                    ]
+                  }
+                },
+                {
+                  "triggers": "changed",
+                  "action": {
+                    "type": "script",
+                    "src": "./scripts/projects.js",
+                    "args": [
+                      "changed",
+                      "{var:nav}",
+                      "{value:projects.selected.ref.text}"
+                    ],
+                    "async": true
+                  }
+                }
+              ],
+              "padding": 6,
+              "focusable": false
+            }
+          ],
+          "id": "projectsPane"
+        }
+      ]
+    }
+  ]
+}

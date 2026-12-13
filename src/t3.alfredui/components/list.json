@@ -133,7 +133,7 @@
       "triggers": "changed",
       "action": {
         "type": "script",
-        "src": "./scripts/selected.js",
+        "src": "./scripts/preview.js",
         "args": [
           "{value:list.selected.ref.text}",
           "{var:nav}"
