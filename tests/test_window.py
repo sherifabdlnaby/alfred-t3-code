@@ -26,7 +26,7 @@ class List(DemoCase):
     def test_tab_lists_projects_then_recent_threads(self):
         actions = self.window("list.js", "", "", "", "tab")
         self.assertEqual(actions["variables"]["mode"], "projects")
-        self.assertEqual(self.titles(actions)[:5], ["acme-storefront", "payments-api", "ios-app", "No project", "Recent threads"])
+        self.assertEqual(self.titles(actions)[:5], ["acme-storefront", "payments-api", "ios-app", "No project", "──────────  Recent threads  ──────────"])
 
     def test_tab_on_a_project_lists_its_threads_and_tab_goes_back(self):
         pay = json.dumps({"uid": "project:p-pay", "kind": "project", "project": self.roots["payments-api"]})

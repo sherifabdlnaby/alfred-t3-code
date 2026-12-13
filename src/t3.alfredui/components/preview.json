@@ -67,7 +67,8 @@
             "mode": "replace",
             "scroll": "end"
           },
-          "text": ""
+          "text": "",
+          "focusable": false
         }
       ]
     }

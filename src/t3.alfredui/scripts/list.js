@@ -52,7 +52,7 @@ function run(argv) {
       heading: `New thread in ${label(p)}`,
       where: where(p),
     });
-  const separator = { uid: "separator", "title.text": "Recent threads", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
+  const separator = { uid: "separator", "title.text": "──────────  Recent threads  ──────────", "title.colour": "secondaryLabelColor", "subtitle.text": "", "ref.text": "" };
   const folderRow = (f) =>
     row(`folder:${f.root}`, { type: "fileicon", src: f.root }, f.folder, `New project · ${f.root.replace(home, "~")}`, STYLES.new, {
       kind: "folder",

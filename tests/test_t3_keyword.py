@@ -36,7 +36,7 @@ class DefaultRows(DemoCase):
 class Picker(DemoCase):
     def test_lists_projects_by_recent_use_then_recent_threads(self):
         titles = [r["title"] for r in self.rows("fix it @")][:5]
-        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "Recent threads"])
+        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project", "──────────  Recent threads  ──────────"])
 
     def test_tab_on_a_project_lists_its_threads(self):
         row = next(r for r in self.rows("fix it @") if r["title"] == "payments-api")
