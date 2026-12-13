@@ -7,110 +7,79 @@
   "direction": "vertical",
   "components": [
     {
-      "type": "view",
-      "layout": "border",
-      "components": [
+      "id": "composer",
+      "type": "textfield",
+      "text": "{var:query}",
+      "placeholder": "Message…   ⇥ project   @name find   ?question wait",
+      "font": {
+        "size": 24,
+        "weight": "light"
+      },
+      "bordered": false,
+      "background": null,
+      "focusring": false,
+      "focus": true,
+      "events": [
         {
-          "id": "composer",
-          "type": "textfield",
-          "text": "{var:query}",
-          "placeholder": "Message…   @name: any project or thread   ?question: wait for the answer",
-          "font": {
-            "size": 24,
-            "weight": "light"
-          },
-          "bordered": false,
-          "background": null,
-          "focusring": false,
-          "focus": true,
-          "events": [
+          "triggers": "actioned",
+          "action": [
             {
-              "triggers": "actioned",
-              "action": [
-                {
-                  "type": "json",
-                  "variables": {
-                    "message": "{value:composer.text}",
-                    "target": "{value:list.selected.ref.text}",
-                    "project": "{value:projectPicker.selected.value}"
-                  },
-                  "src": {
-                    "update": {
-                      "ids": {
-                        "composer": {
-                          "text": ""
-                        },
-                        "notice": {
-                          "text": "Sending…"
-                        }
-                      }
+              "type": "json",
+              "variables": {
+                "message": "{value:composer.text}",
+                "target": "{value:list.selected.ref.text}"
+              },
+              "src": {
+                "update": {
+                  "ids": {
+                    "composer": {
+                      "text": ""
+                    },
+                    "notice": {
+                      "text": "Sending…"
                     }
                   }
-                },
-                {
-                  "type": "script",
-                  "src": "./scripts/submit.js",
-                  "args": [
-                    "{var:message}",
-                    "{var:target}",
-                    "send",
-                    "{var:project}"
-                  ],
-                  "async": true
                 }
-              ]
+              }
             },
             {
-              "triggers": "changed",
-              "action": {
-                "type": "script",
-                "src": "./scripts/list.js",
-                "args": [
-                  "{var:selected}",
-                  "{value:composer.text}"
-                ],
-                "variables": {
-                  "query": "{value:composer.text}"
-                },
-                "async": true
-              }
-            }
-          ],
-          "textinsets": {
-            "horizontal": 16,
-            "vertical": 14
-          },
-          "constraints": {
-            "region": "centre"
-          }
-        },
-        {
-          "constraints": {
-            "region": "right",
-            "position": "centre",
-            "insets": {
-              "right": 14
-            }
-          },
-          "id": "projectPicker",
-          "type": "picker",
-          "items": [],
-          "events": [
-            {
-              "triggers": "changed",
-              "action": {
-                "type": "script",
-                "src": "./scripts/preview.js",
-                "args": [
-                  "{value:list.selected.ref.text}",
-                  "{value:projectPicker.selected.text}"
-                ],
-                "async": true
-              }
+              "type": "script",
+              "src": "./scripts/submit.js",
+              "args": [
+                "{var:message}",
+                "{var:target}",
+                "send",
+                "{var:newProject}"
+              ],
+              "async": true
             }
           ]
+        },
+        {
+          "triggers": "changed",
+          "action": {
+            "type": "script",
+            "src": "./scripts/list.js",
+            "args": [
+              "{var:selected}",
+              "{value:composer.text}",
+              "{var:mode}",
+              "{var:newProject}"
+            ],
+            "variables": {
+              "query": "{value:composer.text}"
+            },
+            "async": true
+          }
         }
-      ]
+      ],
+      "textinsets": {
+        "horizontal": 16,
+        "vertical": 14
+      },
+      "constraints": {
+        "region": "centre"
+      }
     },
     {
       "constraints": {

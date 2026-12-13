@@ -11,24 +11,35 @@ def ids(actions):
 
 
 class List(DemoCase):
-    def test_new_thread_then_threads(self):
-        rows = ids(self.window("list.js", "", ""))["list"]["data"]["src"]
+    def rows(self, *args):
+        return ids(self.window("list.js", *args))["list"]["data"]["src"]
+
+    def test_new_thread_in_the_last_project_then_threads(self):
+        rows = self.rows("", "")
         self.assertEqual(rows[0]["title.text"], "New thread")
+        self.assertEqual(json.loads(rows[0]["ref.text"])["project"], self.roots["acme-storefront"])
         self.assertEqual(rows[1]["title.text"], "Fix flaky checkout test")
 
-    def test_project_dropdown_is_filled_once_with_the_last_project_selected(self):
-        first = ids(self.window("list.js", "", "", "init"))["projectPicker"]
-        self.assertEqual(first["selected"], self.roots["acme-storefront"])
-        self.assertEqual([i["text"] for i in first["items"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
-        self.assertNotIn("projectPicker", ids(self.window("list.js", "", "")))
+    def test_tab_switches_to_the_project_list_and_back(self):
+        actions = self.window("list.js", "", "", "", "", "tab")
+        self.assertEqual(actions["variables"]["mode"], "projects")
+        titles = [r["title.text"] for r in actions["update"]["ids"]["list"]["data"]["src"]]
+        self.assertEqual(titles, ["acme-storefront", "payments-api", "ios-app", "No project"])
+        back = self.window("list.js", "", "", "projects", "", "tab")
+        self.assertEqual(back["variables"]["mode"], "")
+        self.assertEqual(back["update"]["ids"]["list"]["data"]["src"][0]["title.text"], "New thread")
+
+    def test_new_thread_follows_the_picked_project(self):
+        rows = self.rows("", "", "", self.roots["ios-app"])
+        self.assertEqual(rows[0]["subtitle.text"], "In ios-app · ⇥ to change")
 
     def test_keeps_the_selected_row(self):
         ref = json.dumps({"uid": "thread:t-crash"})
         self.assertEqual(ids(self.window("list.js", ref, ""))["list"]["data"]["select"], "thread:t-crash")
 
-    def test_at_name_in_the_message_box_filters(self):
-        rows = ids(self.window("list.js", "", "deploy @kube"))["list"]["data"]["src"]
-        self.assertEqual([r["title.text"] for r in rows], ["kubernetes-charts"])
+    def test_at_name_lists_the_project_then_its_threads(self):
+        titles = [r["title.text"] for r in self.rows("", "deploy @pay")]
+        self.assertEqual(titles, ["New thread in payments-api", "Add partial refunds", "Upgrade the Stripe SDK"])
 
     def test_footer_counts(self):
         self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 running  ·  1 needs you")
@@ -50,17 +61,28 @@ class Preview(DemoCase):
         update = ids(self.window("preview.js", ref, T3_BIN=None, HOME=home))
         self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
 
-    def test_new_thread_names_the_project_in_the_dropdown(self):
-        update = ids(self.window("preview.js", json.dumps({"kind": "new", "tint": "x"}), "payments-api"))
-        self.assertIn("in payments-api", update["previewMeta"]["text"])
+    def test_new_thread_names_its_project(self):
+        new = ids(self.window("list.js", "", "", "", self.roots["payments-api"]))["list"]["data"]["src"][0]["ref.text"]
+        update = ids(self.window("preview.js", new))
+        self.assertEqual(update["previewTitle"]["text"], "New thread in payments-api")
 
 
 class Submit(DemoCase):
-    def test_new_thread_starts_in_the_dropdown_project(self):
-        self.window("submit.js", "fix the build", json.dumps({"uid": "new", "kind": "new"}), "send", self.roots["ios-app"])
+    def test_new_thread_starts_in_its_project(self):
+        new = ids(self.window("list.js", "", "", "", self.roots["ios-app"]))["list"]["data"]["src"][0]["ref.text"]
+        self.window("submit.js", "fix the build", new, "send", self.roots["ios-app"])
         call = self.t3_calls()[-1]
         self.assertEqual(call[:2], ["thread", "start"])
         self.assertEqual(call[-2:], [self.roots["ios-app"], "fix the build"])
+
+    def test_picking_a_project_keeps_the_message_and_sends_nothing(self):
+        pick = ids(self.window("list.js", "", "", "projects", ""))["list"]["data"]["src"][1]["ref.text"]
+        actions = self.window("submit.js", "fix the build", pick, "send", "")
+        self.assertEqual(actions["variables"]["newProject"], self.roots["payments-api"])
+        self.assertEqual(actions["variables"]["mode"], "")
+        self.assertEqual(actions["update"]["ids"]["composer"]["text"], "fix the build")
+        self.assertEqual(actions["update"]["ids"]["list"]["data"]["src"][0]["subtitle.text"], "In payments-api · ⇥ to change")
+        self.assertEqual(self.t3_calls(), [])
 
     def test_send_clears_the_box_and_says_so(self):
         ref = json.dumps({"uid": "thread:t-refunds", "kind": "thread", "thread": "t-refunds", "title": "Add partial refunds"})

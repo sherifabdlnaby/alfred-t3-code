@@ -133,9 +133,17 @@ function lastProject(projects) {
 function matchName({ projects, folders, threads }, name) {
   const bare = (s) => s.toLowerCase().replace(/^\./, "");
   const has = (...fields) => fields.some((f) => bare(f).includes(bare(name)));
-  return {
-    projects: projects.filter((p) => has(p.title, p.folder)),
-    folders: folders.filter((f) => has(f.folder)),
-    threads: threads.filter((t) => has(t.title, t.projectTitle)),
-  };
+  const matched = projects.filter((p) => has(p.title, p.folder));
+  const repos = folders.filter((f) => has(f.folder)).map((item) => ({ type: "folder", item }));
+  if (!name) return [...matched.map((item) => ({ type: "project", item })), ...repos];
+
+  const ids = new Set(matched.map((p) => p.projectId));
+  return [
+    ...matched.flatMap((p) => [
+      { type: "project", item: p },
+      ...threads.filter((t) => t.projectId === p.projectId).map((item) => ({ type: "thread", item })),
+    ]),
+    ...repos,
+    ...threads.filter((t) => !ids.has(t.projectId) && has(t.title)).map((item) => ({ type: "thread", item })),
+  ];
 }
