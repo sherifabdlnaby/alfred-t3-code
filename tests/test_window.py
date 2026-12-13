@@ -67,9 +67,6 @@ class List(DemoCase):
         self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
         self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
 
-    def test_footer_counts(self):
-        self.assertEqual(ids(self.window("list.js", "", ""))["notice"]["text"], "1 working  ·  1 awaiting input")
-
 
 class Preview(DemoCase):
     def test_a_thread_shows_its_messages(self):

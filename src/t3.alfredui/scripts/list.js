@@ -1,5 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: fills the list and the footer counts.
+// Alfred UI: fills the list.
 
 ObjC.import("stdlib");
 
@@ -43,6 +43,7 @@ function run(argv) {
     uid,
     "icon.image": icon,
     "title.text": title,
+    "title.tooltip": title,
     "subtitle.text": subtitle,
     "statusIcon.image": { type: "symbol", src: style.symbol },
     "statusIcon.contenttintcolour": style.tint,
@@ -116,11 +117,7 @@ function run(argv) {
     rows = [...(last ? [projectRow(last, "new", "New thread", `In ${label(last)} · ⇥ other projects`, STYLES.new)] : []), ...threads.map(threadRow)];
   }
 
-  const count = (key) => data.threads.filter((t) => t.statusKey === key).length;
-  const waiting = count("waiting");
-  const running = count("running");
-  const counts = [running && `${running} working`, waiting && `${waiting} awaiting input`].filter(Boolean).join("  ·  ");
-  const notice = projects.length ? counts : "No T3 Code projects yet. Add one in T3 Code.";
+  const notice = projects.length ? "" : "No T3 Code projects yet. Add one in T3 Code.";
   return JSON.stringify({
     ...(event === "tab" && { variables: { mode } }),
     update: {

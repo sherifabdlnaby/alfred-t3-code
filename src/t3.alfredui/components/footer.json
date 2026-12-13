@@ -31,14 +31,14 @@
           "id": "notice",
           "type": "label",
           "text": "",
-          "colour": "labelColor",
+          "colour": "secondaryLabelColor",
           "font": {
             "size": "small"
           }
         },
         {
           "constraints": {
-            "region": "right",
+            "region": "centre",
             "insets": {
               "right": 8
             }
@@ -46,10 +46,11 @@
           "id": "keys",
           "type": "label",
           "text": "↩ Send   ⌘↩ Send and open   ⇥ Projects",
-          "colour": "labelColor",
+          "colour": "secondaryLabelColor",
           "font": {
             "size": "small"
-          }
+          },
+          "textalign": "right"
         }
       ]
     }
