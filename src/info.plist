@@ -40,6 +40,16 @@
 				<key>vitoclose</key>
 				<false/>
 			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>A1B2C3D4-0002-4000-8000-000000000002</string>
+				<key>modifiers</key>
+				<integer>262144</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 		</array>
 		<key>A1B2C3D4-0005-4000-8000-000000000005</key>
 		<array>
@@ -180,9 +190,10 @@ Start a T3 Code thread, or message an existing one, via the `t3` keyword.
 * &lt;kbd&gt;↩&lt;/kbd&gt; Start a thread in the last project, or send to the selected thread.
 * &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Start the thread in a new git worktree, or open the selected thread in T3 Code.
 * &lt;kbd&gt;⌥&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Start or send, then open the thread.
+* &lt;kbd&gt;⌃&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Open the selected thread's pull request.
 * &lt;kbd&gt;⇥&lt;/kbd&gt; List your projects, then your threads. Press it again on a project to see its threads.
 
-Add `@name` to find any project, thread or repo, and `!sonnet` or `!high` to pick the model and effort.
+Add `@name` to find any project, thread or repo, start with `?` to search what threads said, and `!sonnet` or `!high` to pick the model and effort.
 
 Alternatively, set **Mode** to **T3 Code window** in the Workflow's Configuration: `t3` then opens a window with the same list, the selected thread's messages, and a message box.
 

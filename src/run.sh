@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the row picked in t3.js or the Alfred UI with the message in $1, from environment variables: $action (start,
-# send, open, window), $project or $thread, $new_project, $worktree, $provider, $model, $model_options (k=v,k=v) and
-# $open.
+# send, open, open_url, window), $project or $thread, $new_project, $worktree, $provider, $model, $model_options (k=v,k=v),
+# $url and $open.
 # shellcheck disable=SC2154 # Alfred passes the row's variables and Configure Workflow values as environment
 
 t3="${T3_BIN:-$HOME/.local/bin/t3}"
@@ -58,6 +58,10 @@ case $action in
     ;;
   open)
     open_thread "$thread"
+    exit
+    ;;
+  open_url)
+    open "$url"
     exit
     ;;
   window) # Alfred opens a UI window only from an action, so this runs the workflow's "window" External Trigger.

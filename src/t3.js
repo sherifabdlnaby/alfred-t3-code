@@ -43,6 +43,19 @@ function run(argv) {
   }
 
   const msg = parseMessage(query, models);
+  if (msg.search !== null) {
+    const found = searchThreads(msg.search)
+      .map((hit) => {
+        const t = threads.find((th) => th.threadId === hit.threadId);
+        return t && { ...threadRow(t, msg, models), subtitle: `${t.projectTitle} · ${hit.snippet}` };
+      })
+      .filter(Boolean)
+      .slice(0, MATCHES);
+    if (found.length) return output(found);
+    const why = msg.search.length < 3 ? "Type 3 or more letters to search the threads' messages" : `No thread's messages contain "${msg.search}"`;
+    return output([{ title: why, valid: false }]);
+  }
+
   if (msg.name !== null) {
     const rows = matchName({ projects, folders, threads }, msg.name)
       .flatMap(({ type, item }, i, all) => {
@@ -113,7 +126,7 @@ function folderRow(f, msg, models) {
 }
 
 function threadRow(t, msg, models) {
-  const info = [t.status, t.projectTitle, ago(t.updatedAt)].join(" · ");
+  const info = [t.status, t.projectTitle, ago(t.updatedAt), pullRequestLabel(t)].filter(Boolean).join(" · ");
   const valid = msg.text.length > 0;
   const { run, label } = runFor(msg, t.modelSelection, models);
   return {
@@ -127,6 +140,9 @@ function threadRow(t, msg, models) {
     mods: {
       cmd: openRow(t),
       alt: { subtitle: "Send and open the thread", arg: msg.text, valid, variables: { ...sendVars(t), ...run, open: "1" } },
+      ...(t.pullRequest && {
+        ctrl: { subtitle: `Open ${pullRequestLabel(t)}`, arg: "", valid: true, variables: { action: "open_url", url: t.pullRequest.url } },
+      }),
     },
   };
 }

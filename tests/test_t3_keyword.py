@@ -15,10 +15,10 @@ class DefaultRows(DemoCase):
         self.assertEqual(first["variables"]["project"], self.roots["acme-storefront"])
         self.assertEqual(first["arg"], "fix the build")
 
-    def test_threads_follow_open_ones_first_then_newest(self):
+    def test_threads_follow_ones_that_need_you_then_open_ones_then_newest(self):
         titles = [r["title"] for r in self.rows("hi")[1:]]
         self.assertEqual(titles, [
-            "Fix flaky checkout test", "Add partial refunds", "Rewrite the pricing page copy",
+            "Add partial refunds", "Fix flaky checkout test", "Rewrite the pricing page copy",
             "Crash on launch in iOS 27", "Upgrade the Stripe SDK", "Best espresso grinder under $300",
         ])
 
@@ -84,6 +84,31 @@ class Tokens(DemoCase):
 
     def test_unknown_words_stay_in_the_message(self):
         self.assertEqual(self.rows("this is !important")[0]["arg"], "this is !important")
+
+
+class Search(DemoCase):
+    def test_question_mark_finds_threads_by_what_their_messages_say(self):
+        rows = self.rows("?order")
+        self.assertEqual({r["title"] for r in rows}, {"Fix flaky checkout test", "Add partial refunds"})
+        refunds = next(r for r in rows if r["title"] == "Add partial refunds")
+        self.assertIn("order total", refunds["subtitle"])
+        self.assertFalse(refunds["valid"])
+
+    def test_fewer_than_3_letters_say_how_to_search(self):
+        self.assertEqual(self.rows("?or")[0]["title"], "Type 3 or more letters to search the threads' messages")
+
+
+class PullRequests(DemoCase):
+    def test_a_thread_shows_its_open_pull_request_and_ctrl_opens_it(self):
+        row = next(r for r in self.rows("x") if r["title"] == "Add partial refunds")
+        self.assertIn("PR #42 open", row["subtitle"])
+        self.assertEqual(row["mods"]["ctrl"]["variables"], {"action": "open_url", "url": "https://github.com/acme/payments-api/pull/42"})
+        self.run_sh("", **row["mods"]["ctrl"]["variables"])
+        self.assertIn("open https://github.com/acme/payments-api/pull/42", self.commands())
+
+    def test_a_thread_with_no_pull_request_has_no_ctrl_key(self):
+        row = next(r for r in self.rows("x") if r["title"] == "Fix flaky checkout test")
+        self.assertNotIn("ctrl", row["mods"])
 
 
 class Settings(DemoCase):

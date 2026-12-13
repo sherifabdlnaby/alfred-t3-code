@@ -86,8 +86,9 @@ function load(cache) {
       ...statusOf(t),
       settled: t.settled,
       updatedAt: t.updatedAt,
+      pullRequest: pullRequestOf(t),
     }))
-    .sort((a, b) => a.settled - b.settled || b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) => waits(b) - waits(a) || a.settled - b.settled || b.updatedAt.localeCompare(a.updatedAt));
 
   const lastActive = (p) => threads.find((t) => t.projectId === p.project_id)?.updatedAt ?? p.updated_at;
   const projects = rows
@@ -162,6 +163,15 @@ function projectIcon(project, cache) {
     `mkdir -p '${dir}' && { [ '${png}' -nt '${found}' ] || { sips -s format png '${found}' --out "${png}.$$.png" >/dev/null && mv -f "${png}.$$.png" '${png}'; }; }`,
   );
   return png;
+}
+
+const waits = (t) => t.statusKey === "waiting";
+
+// A thread's open pull request, else its latest one.
+function pullRequestOf(t) {
+  const prs = t.pullRequests || [];
+  const pr = prs.find((p) => p.state === "open") || prs[prs.length - 1];
+  return pr ? { number: pr.number, url: pr.url, state: pr.state } : null;
 }
 
 function statusOf(t) {

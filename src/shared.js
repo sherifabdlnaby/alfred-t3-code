@@ -1,10 +1,10 @@
 // Loaded with eval by data.js, t3.js and the Alfred UI scripts: where data.js keeps its snapshot, a fast read,
-// and how t3.js and the Alfred UI read a message: "@name" filter, "!model", "!effort" and "!fast".
+// and how t3.js and the Alfred UI read a message: "@name" filter, "?words" search, "!model", "!effort" and "!fast".
 
 const SNAPSHOT_FRESH_SECONDS = 5;
 // data.js writes it into each snapshot. Bump it when the snapshot's shape changes, so a workflow update rebuilds
 // the snapshot instead of reading an old one.
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 
 // A Configure Workflow value (Alfred passes them as environment variables), as the type of fallback.
 function setting(name, fallback) {
@@ -129,7 +129,38 @@ function parseMessage(query, models) {
     return " ";
   });
 
-  return { text: text.trim(), name, model, effort, fast };
+  text = text.trim();
+  const search = text.startsWith("?") ? text.slice(1).trim() : null;
+  return { text: search === null ? text : "", name, search, model, effort, fast };
+}
+
+function shellQuote(s) {
+  return `'${String(s).replace(/'/g, "'\\''")}'`;
+}
+
+// Threads whose messages contain the words, best match first, each with the text around the first match. Reads the
+// full-text index T3 Code keeps for its own search; its trigram tokenizer needs 3 or more characters.
+function searchThreads(words) {
+  if (words.length < 3) return [];
+  const literal = (s) => `'${s.replace(/'/g, "''")}'`;
+  const sql =
+    "with hits as (select m.thread_id as id, json_extract(m.payload_json, '$.text') as t from orchestration_v2_message_search s " +
+    "join orchestration_v2_projection_messages m on m.rowid = s.rowid " +
+    `where orchestration_v2_message_search match ${literal(`"${words.replace(/"/g, '""')}"`)} order by rank limit 300) ` +
+    `select id, substr(t, max(1, instr(lower(t), lower(${literal(words)})) - 30), 100) as snippet from hits`;
+  const app = Application.currentApplication();
+  app.includeStandardAdditions = true;
+  const rows = JSON.parse(
+    app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]",
+  );
+  const seen = new Set();
+  return rows
+    .filter((r) => !seen.has(r.id) && seen.add(r.id))
+    .map((r) => ({ threadId: r.id, snippet: r.snippet.replace(/\s+/g, " ").trim() }));
+}
+
+function pullRequestLabel(t) {
+  return t.pullRequest ? `PR #${t.pullRequest.number} ${t.pullRequest.state}` : "";
 }
 
 function runFor(msg, base, models) {

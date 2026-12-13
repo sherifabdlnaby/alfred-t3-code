@@ -19,7 +19,7 @@ class List(DemoCase):
         rows = self.rows("", "")
         self.assertEqual(rows[0]["title.text"], "New thread")
         self.assertEqual(json.loads(rows[0]["ref.text"])["project"], self.roots["acme-storefront"])
-        self.assertEqual(rows[1]["title.text"], "Fix flaky checkout test")
+        self.assertEqual(rows[1]["title.text"], "Add partial refunds")
 
     def titles(self, actions):
         return [r["title.text"] for r in ids(actions)["list"]["data"]["src"]]
