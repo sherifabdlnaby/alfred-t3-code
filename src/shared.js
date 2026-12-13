@@ -32,26 +32,6 @@ function cacheDir() {
   return `${setting("HOME", $.NSHomeDirectory().js)}/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/com.sherifabdlnaby.t3-thread`;
 }
 
-// The window's preview of a thread is its latest messages from "t3 thread show", saved with the thread's updatedAt.
-function previewCommand(threadId) {
-  return `${t3Command()} thread show --json --messages 6 -- ${shellQuote(threadId)}`;
-}
-
-function previewFile(threadId) {
-  return `${cacheDir()}/previews/${threadId.replace(/[^\w-]/g, "_")}.json`;
-}
-
-function readPreview(threadId) {
-  const text = $.NSString.stringWithContentsOfFileEncodingError(previewFile(threadId), $.NSUTF8StringEncoding, null);
-  return text.isNil() ? null : JSON.parse(text.js);
-}
-
-function savePreview(threadId, updatedAt, messages) {
-  const file = previewFile(threadId);
-  $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(file).stringByDeletingLastPathComponent, true, $(), null);
-  $(JSON.stringify({ updatedAt, messages })).writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, null);
-}
-
 function readSnapshot(root) {
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
@@ -210,4 +190,10 @@ function matchName({ projects, folders, threads }, name) {
     ...repos,
     ...threads.filter((t) => !ids.has(t.projectId) && has(t.title)).map((item) => ({ type: "thread", item })),
   ];
+}
+
+// The Alfred UI window's footer: the keys for the selected row.
+function windowKeys(ref) {
+  if (ref.kind === "thread") return ["↩ Send", "⌘↩ Send and open", ref.pullRequest && "⌘P Open PR", "→ Projects"].filter(Boolean).join("   ");
+  return ["↩ Start", "⌘↩ Start and open", "⇧⌘↩ Worktree", "→ Projects"].join("   ");
 }

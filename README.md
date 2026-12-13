@@ -20,7 +20,7 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 | `⌃↩` | | Open the thread's pull request |
 | `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
-With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. The window has its own keys, and its footer shows the keys for the selected row:
+With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: a message box, the same list, and your projects on the right. The window has its own keys, and its footer shows the keys for the selected row:
 
 | Key | On New thread | On a thread |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a wind
 | `⌘↩` | Start it and open it | Send and open the thread. With no message, open the thread. |
 | `⇧⌘↩` | Start it in a new git worktree | |
 | `⌘P` | | Open the thread's pull request |
-| `→` | Show your projects on the right: `↑` `↓` pick one, `↩` starts the thread there, `→` again goes back. | |
+| `→` | Move to your projects on the right: `↑` `↓` pick one, and `↩` starts the thread there. `↑` on the first project, or `→` again, goes back. | |
 
 Start with `?words` to find the threads whose messages contain `words`.
 

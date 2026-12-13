@@ -1,7 +1,6 @@
-"""The T3 Code window's scripts (src/t3.alfredui/scripts): the list, the preview, and Enter in the message box."""
+"""The T3 Code window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
 
 import json
-import time
 import unittest
 
 from support import DemoCase
@@ -49,73 +48,51 @@ class List(DemoCase):
 
 
 class Projects(DemoCase):
-    def test_right_arrow_shows_the_projects_with_the_last_one_selected(self):
-        actions = self.window("projects.js", "list")
-        projects = ids(actions)["projects"]
-        self.assertEqual([r["title.text"] for r in projects["data"]["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
-        self.assertEqual(projects["data"]["select"], "project:p-store")
-        self.assertTrue(ids(actions)["previewPane"]["hidden"])
-        self.assertEqual(actions["variables"]["nav"], "projects")
+    def project_refs(self):
+        return {r["title.text"]: r["ref.text"] for r in ids(self.window("projects.js", "load"))["projects"]["data"]["src"]}
 
-    def test_right_arrow_again_goes_back(self):
-        actions = self.window("projects.js", "projects")
-        self.assertEqual(actions["variables"]["nav"], "list")
-        self.assertTrue(ids(actions)["projects"]["hidden"])
-        self.assertFalse(ids(actions)["previewPane"]["hidden"])
+    def test_the_projects_list_shows_every_project_with_none_selected(self):
+        projects = ids(self.window("projects.js", "load"))["projects"]["data"]
+        self.assertEqual([r["title.text"] for r in projects["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
+        self.assertEqual(projects["select"], "")
 
-    def test_the_preview_leaves_the_projects_alone(self):
-        new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
-        self.assertEqual(self.window("preview.js", new, "projects"), {})
+    def test_right_arrow_moves_to_the_projects_and_back(self):
+        entered = self.window("projects.js", "enter", "list")
+        self.assertEqual(entered["variables"]["nav"], "projects")
+        self.assertEqual(entered["functions"]["ids"]["projects"], "selectfirst")
+        self.assertEqual(self.window("selected.js", json.dumps({"kind": "thread", "thread": "t-crash"}), "projects"), {})
+        new = json.dumps({"uid": "new:p-store", "kind": "new"})
+        back = self.window("projects.js", "enter", "projects", "", "", new)
+        self.assertEqual(back["variables"], {"nav": "list", "target": new, "picked": ""})
+        self.assertEqual(back["functions"]["ids"]["projects"], "selectnone")
+
+    def test_picking_a_project_makes_it_the_target(self):
+        refs = self.project_refs()
+        actions = self.window("projects.js", "changed", "projects", refs["ios-app"], refs["payments-api"])
+        self.assertEqual(actions["variables"]["target"], refs["ios-app"])
+
+    def test_up_on_the_first_project_goes_back(self):
+        refs = self.project_refs()
+        back = self.window("projects.js", "changed", "projects", refs["No project"], refs["acme-storefront"], "")
+        self.assertEqual(back["variables"]["nav"], "list")
+        down = self.window("projects.js", "changed", "projects", refs["acme-storefront"], refs["No project"], "")
+        self.assertEqual(down["variables"]["target"], refs["acme-storefront"])
 
     def test_enter_on_a_picked_project_starts_a_thread_there(self):
-        ios = next(r for r in ids(self.window("projects.js", "list"))["projects"]["data"]["src"] if r["title.text"] == "ios-app")
-        update = ids(self.window("submit.js", "fix the build", ios["ref.text"], "send"))
+        update = ids(self.window("submit.js", "fix the build", self.project_refs()["ios-app"], "send"))
         self.assertEqual(self.t3_calls()[-1][-2:], [self.roots["ios-app"], "fix the build"])
-        self.assertTrue(update["projects"]["hidden"])
+        self.assertEqual(update["notice"]["text"], "Started a thread in ios-app.")
 
 
-class Preview(DemoCase):
-    def test_a_thread_shows_its_messages(self):
-        ref = json.dumps({"kind": "thread", "thread": "t-checkout", "title": "Fix flaky checkout test", "status": "Running",
-                          "project": "acme-storefront", "age": "2m ago", "tint": "systemBlueColor"})
-        update = ids(self.window("preview.js", ref))
-        self.assertEqual(update["previewTitle"]["text"], "Fix flaky checkout test")
-        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
-
-    def test_works_when_alfred_passes_no_t3_command(self):
-        home = self.demo / "home"
-        (home / ".local" / "bin").mkdir(parents=True)
-        (home / ".local" / "bin" / "t3").symlink_to(self.env["T3_BIN"])
-        ref = json.dumps({"kind": "thread", "thread": "t-checkout", "title": "x", "status": "Running", "project": "p", "age": "now", "tint": "x"})
-        update = ids(self.window("preview.js", ref, T3_BIN=None, HOME=home))
-        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
-
-    def test_a_thread_shows_its_saved_preview_and_updates_it_in_the_background(self):
-        self.build_snapshot()
-        thread = json.loads(self.snapshot.read_text())["threads"][0]
-        loads = self.preview_loads()
-        ref = {"kind": "thread", "thread": thread["threadId"], "title": "x", "status": "s", "project": "p", "age": "now", "tint": "x"}
-        self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}))
-        self.assertEqual(self.preview_loads(), loads)
-
-        update = ids(self.window("preview.js", json.dumps({**ref, "updatedAt": "2099-01-01T00:00:00Z"})))
-        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
-        deadline = time.time() + 10
-        while self.preview_loads() == loads and time.time() < deadline:
-            time.sleep(0.05)
-        self.assertEqual(self.preview_loads(), loads + 1)
-
-    def test_new_thread_names_its_project(self):
+class Footer(DemoCase):
+    def test_new_thread_shows_the_start_keys(self):
         new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
-        update = ids(self.window("preview.js", new))
-        self.assertEqual(update["previewTitle"]["text"], "New thread in acme-storefront")
-        self.assertEqual(update["preview"]["text"], "")
-        self.assertIn("⇧⌘↩ Worktree", update["keys"]["text"])
+        self.assertIn("⇧⌘↩ Worktree", ids(self.window("selected.js", new, "list"))["keys"]["text"])
 
-    def test_the_footer_shows_open_pr_only_for_a_thread_with_one(self):
+    def test_open_pr_shows_only_for_a_thread_with_one(self):
         rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}
-        self.assertIn("⌘P Open PR", ids(self.window("preview.js", rows["Add partial refunds"]))["keys"]["text"])
-        self.assertNotIn("⌘P", ids(self.window("preview.js", rows["Crash on launch in iOS 27"]))["keys"]["text"])
+        self.assertIn("⌘P Open PR", ids(self.window("selected.js", rows["Add partial refunds"], "list"))["keys"]["text"])
+        self.assertNotIn("⌘P", ids(self.window("selected.js", rows["Crash on launch in iOS 27"], "list"))["keys"]["text"])
 
 
 class Submit(DemoCase):

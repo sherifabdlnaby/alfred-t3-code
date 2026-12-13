@@ -40,6 +40,7 @@
   "variables": {
     "selected": "",
     "target": "",
+    "picked": "",
     "nav": "list"
   },
   "pulse": {
@@ -155,29 +156,23 @@
         },
         {
           "shortcut": "→",
-          "action": [
-            {
-              "type": "script",
-              "src": "./scripts/projects.js",
-              "args": [
-                "{var:nav}"
-              ]
-            },
-            {
-              "type": "script",
-              "src": "./scripts/preview.js",
-              "args": [
-                "{value:list.selected.ref.text}",
-                "{var:nav}"
-              ]
-            }
-          ]
+          "action": {
+            "type": "script",
+            "src": "./scripts/projects.js",
+            "args": [
+              "enter",
+              "{var:nav}",
+              "",
+              "",
+              "{value:list.selected.ref.text}"
+            ]
+          }
         }
       ],
       "components": [
         "{file:components/composer.json}",
         "{file:components/list.json}",
-        "{file:components/preview.json}",
+        "{file:components/projects.json}",
         "{file:components/footer.json}"
       ]
     },

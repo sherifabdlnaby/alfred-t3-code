@@ -21,72 +21,36 @@
         "region": "centre"
       },
       "type": "view",
-      "layout": "stack",
+      "layout": "border",
+      "spacing": 4,
       "components": [
         {
-          "constraints": {},
-          "type": "view",
-          "layout": "border",
-          "padding": 20,
-          "spacing": 10,
-          "components": [
-            {
-              "constraints": {
-                "region": "top"
-              },
-              "type": "view",
-              "layout": "inline",
-              "direction": "vertical",
-              "spacing": 4,
-              "components": [
-                {
-                  "id": "previewTitle",
-                  "type": "label",
-                  "text": "",
-                  "linebreak": "wordwrap",
-                  "font": {
-                    "size": 18,
-                    "weight": "semibold"
-                  }
-                },
-                {
-                  "id": "previewMeta",
-                  "type": "label",
-                  "text": "",
-                  "colour": "secondaryLabelColor",
-                  "font": {
-                    "size": 13
-                  }
-                }
-              ]
-            },
-            {
-              "constraints": {
-                "region": "centre"
-              },
-              "id": "preview",
-              "type": "markdownarea",
-              "background": null,
-              "paragraphspacing": 4,
-              "behaviour": {
-                "mode": "replace",
-                "scroll": "end"
-              },
-              "text": "",
-              "focusable": false
+          "constraints": {
+            "region": "top",
+            "insets": {
+              "top": 10,
+              "left": 14
             }
-          ],
-          "id": "previewPane"
+          },
+          "type": "label",
+          "text": "New thread in",
+          "colour": "secondaryLabelColor",
+          "font": {
+            "size": "small"
+          }
         },
         {
-          "constraints": {},
+          "constraints": {
+            "region": "centre"
+          },
           "id": "projects",
           "type": "dataview",
-          "placeholder": "No projects",
+          "placeholder": "No T3 Code projects yet",
           "spacing": 0,
           "behaviour": {
             "selection": {
-              "wrap": "vertical"
+              "wrap": "vertical",
+              "allowempty": true
             }
           },
           "cell": {
@@ -192,19 +156,33 @@
           },
           "events": [
             {
+              "triggers": "preload",
+              "action": {
+                "type": "script",
+                "src": "./scripts/projects.js",
+                "args": [
+                  "load"
+                ]
+              }
+            },
+            {
               "triggers": "changed",
               "action": {
-                "type": "json",
-                "variables": {
-                  "target": "{value:projects.selected.ref.text}"
-                },
-                "src": {}
+                "type": "script",
+                "src": "./scripts/projects.js",
+                "args": [
+                  "changed",
+                  "{var:nav}",
+                  "{value:projects.selected.ref.text}",
+                  "{var:picked}",
+                  "{value:list.selected.ref.text}"
+                ],
+                "async": true
               }
             }
           ],
           "padding": 6,
-          "focusable": false,
-          "hidden": true
+          "focusable": false
         }
       ]
     }
