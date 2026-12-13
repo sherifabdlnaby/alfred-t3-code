@@ -101,6 +101,12 @@ class Preview(DemoCase):
         update = ids(self.window("preview.js", new))
         self.assertEqual(update["previewTitle"]["text"], "New thread in acme-storefront")
         self.assertEqual(update["preview"]["text"], "")
+        self.assertIn("⇧⌘↩ Start in a worktree", update["keys"]["text"])
+
+    def test_the_footer_shows_open_pr_only_for_a_thread_with_one(self):
+        rows = {r["title.text"]: r["ref.text"] for r in ids(self.window("list.js", "", ""))["list"]["data"]["src"]}
+        self.assertIn("⌘O Open PR", ids(self.window("preview.js", rows["Add partial refunds"]))["keys"]["text"])
+        self.assertNotIn("⌘O", ids(self.window("preview.js", rows["Crash on launch in iOS 27"]))["keys"]["text"])
 
 
 class Submit(DemoCase):
@@ -119,9 +125,18 @@ class Submit(DemoCase):
         self.assertEqual(update["notice"]["text"], "Sent to Add partial refunds.")
         self.assertNotIn("display notification", self.commands())
 
-    def test_cmd_enter_on_a_thread_opens_it_and_keeps_the_message(self):
-        update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
+    def test_cmd_enter_on_a_thread_sends_then_opens_it(self):
+        self.window("submit.js", "ship it", self.thread_ref("Crash on launch in iOS 27"), "open")
+        self.assertEqual(self.t3_calls()[-1][-2:], ["t-crash", "ship it"])
         self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
+
+    def test_cmd_enter_with_no_message_only_opens_the_thread(self):
+        self.window("submit.js", "", self.thread_ref("Crash on launch in iOS 27"), "open")
+        self.assertIn("open t3code://app/threads/demo-env/t-crash", self.commands())
+        self.assertEqual(self.t3_calls(), [])
+
+    def test_worktree_key_on_a_thread_sends_nothing(self):
+        update = ids(self.window("submit.js", "draft", self.thread_ref("Crash on launch in iOS 27"), "worktree"))
         self.assertEqual(update["composer"]["text"], "draft")
         self.assertEqual(self.t3_calls(), [])
 
@@ -136,7 +151,7 @@ class Submit(DemoCase):
         self.assertEqual(update["notice"]["text"], "Add a !model token to set the effort.")
         self.assertEqual(self.t3_calls(), [])
 
-    def test_ctrl_enter_opens_the_threads_pull_request(self):
+    def test_cmd_o_opens_the_threads_pull_request(self):
         self.window("submit.js", "", self.thread_ref("Add partial refunds"), "pr")
         self.assertIn("open https://github.com/acme/payments-api/pull/41", self.commands())
 

@@ -18,13 +18,14 @@ function run(argv) {
   }
 
   if (mode === "pr") {
-    if (!ref.pullRequest) return notice("⌃↩ opens a thread's pull request. Pick a thread that has one.");
+    if (!ref.pullRequest) return notice("⌘O opens a thread's pull request. Pick a thread that has one.");
     runSh({ action: "open_url", url: ref.pullRequest }, "");
     return "";
   }
-  if (mode === "worktree" && ref.kind === "thread") {
+  if (mode === "worktree" && ref.kind === "thread") return notice("⇧⌘↩ starts a thread in a new worktree. Pick New thread or a project.", composer);
+  if (mode === "open" && ref.kind === "thread" && !composer.trim()) {
     runSh({ action: "open", thread: ref.thread }, "");
-    return notice("", composer);
+    return notice("");
   }
 
   let data;

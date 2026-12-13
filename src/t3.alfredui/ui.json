@@ -117,14 +117,14 @@
               "args": [
                 "{var:message}",
                 "{var:target}",
-                "worktree"
+                "open"
               ],
               "async": true
             }
           ]
         },
         {
-          "shortcut": "⌥↩",
+          "shortcut": "⇧⌘↩",
           "action": [
             {
               "type": "json",
@@ -151,14 +151,14 @@
               "args": [
                 "{var:message}",
                 "{var:target}",
-                "open"
+                "worktree"
               ],
               "async": true
             }
           ]
         },
         {
-          "shortcut": "⌃↩",
+          "shortcut": "⌘O",
           "action": {
             "type": "script",
             "src": "./scripts/submit.js",

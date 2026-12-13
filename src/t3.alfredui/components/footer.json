@@ -43,8 +43,9 @@
               "right": 8
             }
           },
+          "id": "keys",
           "type": "label",
-          "text": "↩ Send    ⌥↩ Send and open    ⌘↩ Open thread or worktree    ⌃↩ Open PR    ⇥ Projects",
+          "text": "↩ Send    ⌘↩ Send and open    ⇥ Projects",
           "colour": "labelColor",
           "font": {
             "size": "small"
