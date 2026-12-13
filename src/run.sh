@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the row picked in t3.js or the Alfred UI with the message in $1, from environment variables: $action (start,
-# send, open), $project or $thread, $new_project, $worktree, $provider, $model, $model_options (k=v,k=v) and
+# send, open, window), $project or $thread, $new_project, $worktree, $provider, $model, $model_options (k=v,k=v) and
 # $open.
 # shellcheck disable=SC2154 # Alfred passes the row's variables and Configure Workflow values as environment
 
@@ -58,6 +58,10 @@ case $action in
     ;;
   open)
     open_thread "$thread"
+    exit
+    ;;
+  window)
+    osascript -e 'on run argv' -e 'tell application id "com.runningwithcrayons.Alfred" to run trigger "window" in workflow (item 1 of argv) with argument (item 2 of argv)' -e 'end run' "$alfred_workflow_bundleid" "$1"
     exit
     ;;
 esac

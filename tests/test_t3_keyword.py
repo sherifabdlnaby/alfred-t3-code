@@ -1,6 +1,7 @@
 """The t3 keyword (src/t3.js): which rows show, what each row sends to run.sh, and the cache."""
 
 import json
+import time
 import unittest
 
 from support import DemoCase
@@ -85,6 +86,23 @@ class Tokens(DemoCase):
 
 
 class Settings(DemoCase):
+    def test_window_mode_opens_the_window_with_the_message(self):
+        rows = self.rows("fix the build", window="1", alfred_workflow_bundleid="demo.bundle")
+        self.assertEqual([r["title"] for r in rows], ["Opening the T3 Code window"])
+        deadline = time.time() + 10
+        while 'run trigger "window"' not in self.commands() and time.time() < deadline:
+            time.sleep(0.05)
+        self.assertIn("demo.bundle", self.commands())
+        self.assertIn("fix the build", self.commands())
+        self.rows("fix the build!", window="1", alfred_workflow_bundleid="demo.bundle")
+        time.sleep(0.5)
+        self.assertEqual(self.commands().count('run trigger "window"'), 1)
+
+    def test_enter_in_window_mode_opens_the_window(self):
+        self.run_sh("fix it", action="window", alfred_workflow_bundleid="demo.bundle")
+        self.assertIn('run trigger "window"', self.commands())
+        self.assertEqual(self.t3_calls(), [])
+
     def test_threads_off(self):
         self.assertEqual([r["title"] for r in self.rows("hi", show_threads="0")], ["New thread"])
 
