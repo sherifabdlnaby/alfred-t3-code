@@ -167,7 +167,7 @@ def executable(path, text):
 
 def make_demo(root):
     """Builds the demo in root and returns the environment that points the workflow scripts at it."""
-    root = Path(root)
+    root = Path(root).resolve()
     home, repos, bin_dir, cache = root / "t3-home", root / "code", root / "bin", root / "cache"
     for d in (home / "userdata", home / "scratch", repos, bin_dir, cache):
         d.mkdir(parents=True, exist_ok=True)
