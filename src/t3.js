@@ -95,7 +95,7 @@ function projectRow(p, msg, models, isDefault = false) {
     subtitle: valid ? describe(verb, msg, label) : empty,
     arg: msg.text,
     valid,
-    variables: { action: "start", project: p.root, project_title: p.title, ...run, ...extra },
+    variables: { action: "start", project: p.root, ...run, ...extra },
   });
   const verb = isDefault ? `Start in ${name}` : "New thread here";
   const empty = isDefault ? `In ${name} · ⇥ other projects` : "New thread here";
@@ -118,7 +118,7 @@ function folderRow(f, msg, models) {
     subtitle: valid ? describe(verb, msg, label) : `New project: add ${displayPath(f.root)} to T3 Code`,
     arg: msg.text,
     valid,
-    variables: { action: "start", project: f.root, project_title: f.folder, new_project: "1", ...run, ...extra },
+    variables: { action: "start", project: f.root, new_project: "1", ...run, ...extra },
   });
   return {
     title: f.folder,
@@ -190,7 +190,7 @@ function openRow(t) {
 }
 
 function sendVars(t) {
-  return { action: "send", thread: t.threadId, thread_title: t.title };
+  return { action: "send", thread: t.threadId };
 }
 
 const key = (t) => t.threadId.slice(-12);

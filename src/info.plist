@@ -150,6 +150,21 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>window</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>A1B2C3D4-0005-4000-8000-000000000005</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>launchmode</key>
 				<integer>0</integer>
 				<key>path</key>
@@ -161,21 +176,6 @@
 			<string>alfred.workflow.userinterface.alfredui</string>
 			<key>uid</key>
 			<string>A1B2C3D4-0004-4000-8000-000000000004</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>availableviaurlhandler</key>
-				<false/>
-				<key>triggerid</key>
-				<string>window</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.trigger.external</string>
-			<key>uid</key>
-			<string>A1B2C3D4-0005-4000-8000-000000000005</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -224,9 +224,9 @@ The workflow works with T3 Code on this Mac only, not with remote environments.<
 		<key>A1B2C3D4-0005-4000-8000-000000000005</key>
 		<dict>
 			<key>xpos</key>
-			<real>50.0</real>
+			<real>70.0</real>
 			<key>ypos</key>
-			<real>350.0</real>
+			<real>200.0</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -357,46 +357,6 @@ The workflow works with T3 Code on this Mac only, not with remote environments.<
 			<string>textfield</string>
 			<key>variable</key>
 			<string>repo_roots</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string>opencode:openai/gpt-6-sol-fast</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>Comma-separated provider:model ids that !name can pick, for models no thread has used yet.</string>
-			<key>label</key>
-			<string>Extra models</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>extra_models</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<true/>
-				<key>required</key>
-				<false/>
-				<key>text</key>
-				<string>Notify when a thread starts or a message is sent</string>
-			</dict>
-			<key>description</key>
-			<string>Errors always notify.</string>
-			<key>label</key>
-			<string>Notifications</string>
-			<key>type</key>
-			<string>checkbox</string>
-			<key>variable</key>
-			<string>notifications</string>
 		</dict>
 		<dict>
 			<key>config</key>

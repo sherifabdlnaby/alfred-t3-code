@@ -244,7 +244,6 @@ def make_demo(root):
         "alfred_workflow_cache": str(cache),
         "alfred_workflow_bundleid": "com.sherifabdlnaby.t3-thread",
         "repo_roots": str(repos),
-        "notifications": "1",
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
     }
 
