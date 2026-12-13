@@ -1,7 +1,5 @@
 #!/usr/bin/osascript -l JavaScript
-// Alfred UI: acts on the composer text ($1, read with parseMessage) and the selected row ($2, its ref) through
-// the workflow's run.sh.
-// $3 is the mode: send (↩), worktree (⌘↩), open (⌥↩) or openthread (⌘O).
+// Alfred UI: acts on the composer text and the selected row through the workflow's run.sh.
 
 function run(argv) {
   const [composer, refJson, mode] = argv;
@@ -9,9 +7,8 @@ function run(argv) {
   app.includeStandardAdditions = true;
   const root = workflowDir();
   eval($.NSString.stringWithContentsOfFileEncodingError(`${root}/shared.js`, $.NSUTF8StringEncoding, null).js);
-  const data = readSnapshot(root);
-  const msg = parseMessage(composer, data.models);
-  const { text } = msg;
+  const runSh = (env, text) =>
+    app.doShellScript(`${Object.entries(env).map(([k, v]) => `${k}=${shellQuote(v)}`).join(" ")} ${shellQuote(`${root}/run.sh`)} ${shellQuote(text)}`);
 
   let ref;
   try {
@@ -20,13 +17,29 @@ function run(argv) {
     return notice("Pick a project or a thread first.", composer);
   }
 
+  if (mode === "pr") {
+    if (!ref.pullRequest) return notice("⌃↩ opens a thread's pull request. Pick a thread that has one.");
+    runSh({ action: "open_url", url: ref.pullRequest }, "");
+    return "";
+  }
+  if (mode === "worktree" && ref.kind === "thread") {
+    runSh({ action: "open", thread: ref.thread }, "");
+    return notice("", composer);
+  }
+
+  let data;
+  try {
+    data = readSnapshot(root);
+  } catch (e) {
+    return notice("Can't read T3 Code. Check that it is running, then press ↩ again.", composer);
+  }
+  const msg = parseMessage(composer, data.models);
+  if (!msg.text.trim()) return notice("Type a message first.", composer);
+
   let env;
-  if (mode === "openthread") {
-    if (ref.kind !== "thread") return notice("⌘O opens a thread. Pick a thread first.");
-    env = { action: "open", thread: ref.thread };
-  } else if (!text.trim()) {
-    return notice("Type a message first.", composer);
-  } else if (ref.kind === "new" || ref.kind === "project" || ref.kind === "folder") {
+  if (ref.kind === "thread") {
+    env = { action: "send", thread: ref.thread, thread_title: ref.title };
+  } else {
     env = {
       action: "start",
       project: ref.project,
@@ -34,43 +47,38 @@ function run(argv) {
       new_project: ref.kind === "folder" ? "1" : "",
       worktree: mode === "worktree" ? "1" : "",
     };
-  } else {
-    env = { action: "send", thread: ref.thread, thread_title: ref.title };
   }
   if (mode === "open") env.open = "1";
-  const project = data.projects.find((p) => p.root === ref.project);
   const base =
     ref.kind === "thread"
       ? data.threads.find((t) => t.threadId === ref.thread)?.modelSelection
-      : project?.modelSelection || data.models.default;
-  Object.assign(env, runFor(msg, base || data.models.default, data.models).run);
+      : data.projects.find((p) => p.root === ref.project)?.modelSelection;
+  Object.assign(env, runFor(msg, base || data.models.default, data.models).run, { notifications: "0" });
 
-  const assignments = Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`).join(" ");
   try {
-    app.doShellScript(`${assignments} ${quote(`${root}/run.sh`)} ${quote(text)}`);
+    runSh(env, msg.text);
   } catch (e) {
-    return notice(`Could not send: ${e.message.split("\n").pop()} Check that T3 Code is running, then press ↩ again.`, composer);
+    const what = env.action === "start" ? "Can't start the thread" : "Can't send the message";
+    return notice(`${what}: ${e.message.split("\n").pop()} Check that T3 Code is running, then press ↩ again.`, composer);
   }
-  if (env.action === "open") return "";
 
   const done = env.action === "start" ? `Started a thread in ${ref.title}.` : `Sent to ${ref.title}.`;
-  app.doShellScript(`${quote(`${root}/data.js`)} >/dev/null`);
-  const refreshed = JSON.parse(app.doShellScript(`${quote(`${root}/t3.alfredui/scripts/list.js`)} ${quote(refJson)}`));
-  refreshed.update.ids.composer = { text: "" };
-  refreshed.variables.query = "";
-  refreshed.update.ids.notice = { text: done };
-  return JSON.stringify(refreshed);
+  try {
+    app.doShellScript(`${shellQuote(`${root}/data.js`)} >/dev/null`);
+    const refreshed = JSON.parse(app.doShellScript(`${shellQuote(`${root}/t3.alfredui/scripts/list.js`)} ${shellQuote(refJson)}`));
+    refreshed.variables.query = "";
+    refreshed.update.ids.notice = { text: done };
+    return JSON.stringify(refreshed);
+  } catch (e) {
+    return notice(done);
+  }
 }
 
-// ui.json clears the composer before running this script, so a message that was not sent goes back into it.
+// ui.json clears the composer before it runs this script, so a message that was not sent goes back into it.
 function notice(text, message) {
   const ids = { notice: { text } };
   if (message !== undefined) ids.composer = { text: message };
   return JSON.stringify({ update: { ids } });
-}
-
-function quote(s) {
-  return `'${String(s).replace(/'/g, "'\\''")}'`;
 }
 
 function workflowDir() {

@@ -26,7 +26,7 @@ PROJECTS = [
 ]
 THREADS = [
     ("t-checkout", "p-store", "Fix flaky checkout test", "running", False, False, 2, OPUS),
-    ("t-refunds", "p-pay", "Add partial refunds", "completed", True, False, 30, FABLE),
+    ("t-refunds", "p-pay", "Add partial refunds", "running", True, False, 30, FABLE),
     ("t-crash", "p-ios", "Crash on launch in iOS 27", "failed", False, False, 300, OPUS),
     ("t-copy", "p-store", "Rewrite the pricing page copy", "completed", False, False, 45, SONNET),
     ("t-deps", "p-pay", "Upgrade the Stripe SDK", "completed", False, True, 600, OPUS),
@@ -35,8 +35,8 @@ THREADS = [
 REPOS = ["kubernetes-charts", "design-system"]
 PULL_REQUESTS = {
     "t-refunds": [
-        {"number": 41, "url": "https://github.com/acme/payments-api/pull/41", "state": "merged"},
-        {"number": 42, "url": "https://github.com/acme/payments-api/pull/42", "state": "open"},
+        {"number": 41, "url": "https://github.com/acme/payments-api/pull/41", "state": "open"},
+        {"number": 42, "url": "https://github.com/acme/payments-api/pull/42", "state": "closed"},
     ],
 }
 MESSAGES = [
@@ -65,7 +65,7 @@ with open(demo / "t3.log", "a") as log:
     log.write(json.dumps(args) + "\n")
 fail = os.environ.get("DEMO_T3_FAIL")
 if fail:
-    print(f"USAGE\n  t3 ...\n\nERROR\n  {fail}")
+    print(fail, file=sys.stderr)
     sys.exit(1)
 if args[:2] == ["thread", "show"]:
     print(json.dumps({"thread": {}, "messages": [
@@ -76,7 +76,6 @@ elif args[:2] in (["thread", "start"], ["thread", "send"]):
     print(json.dumps({"threadId": "demo:new-thread", "runId": "run:demo"}))
 '''
 
-# Stand-ins for macOS commands run.sh calls: they log instead of posting notifications or opening apps.
 FAKE_COMMANDS = ["osascript", "open"]
 
 
@@ -146,7 +145,7 @@ def make_demo(root):
         "fallbackModelSelection": FABLE,
         "providerInstances": {"claudeAgent": {"driver": "claudeAgent"}, "codex": {"driver": "codex", "enabled": False}},
         "providerModelPreferences": {"claudeAgent": {
-            "modelOrder": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-sonnet-4-6", "claude-haiku-5-5"],
+            "modelOrder": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6", "claude-haiku-5-5"],
             "hiddenModels": ["claude-sonnet-5"],
         }},
     }))

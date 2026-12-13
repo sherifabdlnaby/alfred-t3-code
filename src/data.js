@@ -1,14 +1,12 @@
 #!/usr/bin/osascript -l JavaScript
-// Loads T3 Code projects and threads, saves them as snapshot.json in the workflow cache (see shared.js)
-// and prints them. "refresh": save only, then save the previews of the threads at the top of the list.
-// "preview <threadId> <updatedAt>": save that thread's preview.
+// Saves T3 Code's projects and threads as snapshot.json in the workflow cache and prints it. Modes: "refresh" saves
+// without printing, then saves the previews of the top threads; "preview <threadId> <updatedAt>" saves one preview.
 // Projects come from T3 Code's state database because the t3 CLI has no command that lists projects.
 
 ObjC.import("stdlib");
 
 const app = Application.currentApplication();
 app.includeStandardAdditions = true;
-const home = $.getenv("HOME");
 
 // Same files, in the same order, that T3 Code checks for a project's icon.
 const ICON_FILES = [
@@ -22,7 +20,7 @@ const ICON_FILES = [
 ];
 
 eval($.NSString.stringWithContentsOfFileEncodingError(`${scriptDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
-const t3 = t3Bin();
+const t3 = t3Command();
 const SCRATCH = `${t3Home()}/scratch`;
 const PREVIEWS_SAVED = 20;
 
@@ -62,12 +60,12 @@ function load(cache) {
     "select project_id, title, workspace_root, updated_at, default_model_selection_json from projection_projects " +
     "where deleted_at is null and archived_at is null";
   const rows = JSON.parse(
-    app.doShellScript(`/usr/bin/sqlite3 -readonly -json '${t3Home()}/userdata/statev2.sqlite' "${sql}"`) || "[]",
+    app.doShellScript(`/usr/bin/sqlite3 -readonly -json ${shellQuote(`${t3Home()}/userdata/statev2.sqlite`)} ${shellQuote(sql)}`) || "[]",
   );
 
   const titles = Object.fromEntries(rows.map((p) => [p.project_id, p.title]));
   // One file per project: parallel writes into one pipe interleave once an output passes the pipe's atomic size.
-  const jobs = rows.map((p, i) => `'${t3}' thread list --json --project '${p.workspace_root}' > "$dir/${i}" &`).join(" ");
+  const jobs = rows.map((p, i) => `${t3} thread list --json --project ${shellQuote(p.workspace_root)} > "$dir/${i}" &`).join(" ");
   const lists = app.doShellScript(
     `dir=$(mktemp -d); ${jobs} wait; for f in $(ls "$dir" | sort -n); do cat "$dir/$f"; echo; done; rm -rf "$dir"`,
   );
@@ -90,7 +88,8 @@ function load(cache) {
     }))
     .sort((a, b) => waits(b) - waits(a) || a.settled - b.settled || b.updatedAt.localeCompare(a.updatedAt));
 
-  const lastActive = (p) => threads.find((t) => t.projectId === p.project_id)?.updatedAt ?? p.updated_at;
+  const lastActive = (p) =>
+    threads.filter((t) => t.projectId === p.project_id).reduce((last, t) => (t.updatedAt > last ? t.updatedAt : last), p.updated_at);
   const projects = rows
     .map((p) => ({
       projectId: p.project_id,
@@ -107,7 +106,7 @@ function load(cache) {
   const known = new Set(rows.map((p) => p.workspace_root));
   const roots = setting("repo_roots", "~/code")
     .split(",")
-    .map((r) => `'${r.trim().replace(/^~/, home)}'`)
+    .map((r) => shellQuote(homePath(r.trim())))
     .join(" ");
   const folders = app
     .doShellScript(`find ${roots} -maxdepth 3 -name .git -not -path '*/.worktrees/*' 2>/dev/null; true`)
@@ -160,27 +159,26 @@ function projectIcon(project, cache) {
   const dir = `${cache}/icons/${project.project_id}`;
   const png = `${dir}/icon.png`;
   app.doShellScript(
-    `mkdir -p '${dir}' && { [ '${png}' -nt '${found}' ] || { sips -s format png '${found}' --out "${png}.$$.png" >/dev/null && mv -f "${png}.$$.png" '${png}'; }; }`,
+    `png=${shellQuote(png)}; svg=${shellQuote(found)}; mkdir -p ${shellQuote(dir)} && { [ "$png" -nt "$svg" ] || { sips -s format png "$svg" --out "$png.$$.png" >/dev/null && mv -f "$png.$$.png" "$png"; }; }`,
   );
   return png;
 }
 
 const waits = (t) => t.statusKey === "waiting";
 
-// A thread's open pull request, else its latest one.
 function pullRequestOf(t) {
   const prs = t.pullRequests || [];
   const pr = prs.find((p) => p.state === "open") || prs[prs.length - 1];
   return pr ? { number: pr.number, url: pr.url, state: pr.state } : null;
 }
 
+// T3 Code sidebar words (resolveThreadStatusPill in apps/web/src/components/Sidebar.logic.ts); none when settled.
 function statusOf(t) {
-  if (t.waitingForInput) return { status: "Needs your answer", statusKey: "waiting" };
-  if (t.status === "running") return { status: "Running", statusKey: "running" };
+  if (t.waitingForInput) return { status: "Awaiting Input", statusKey: "waiting" };
+  if (t.status === "running" || t.status === "waiting") return { status: "Working", statusKey: "running" };
+  if (t.settled) return { status: "", statusKey: "settled" };
   if (t.status === "failed") return { status: "Failed", statusKey: "failed" };
-  if (t.status === "interrupted") return { status: "Interrupted", statusKey: "interrupted" };
-  if (!t.settled) return { status: "Done, not settled", statusKey: "done" };
-  return { status: "Settled", statusKey: "settled" };
+  return { status: "Completed", statusKey: "done" };
 }
 
 function scriptDir() {

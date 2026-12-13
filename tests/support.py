@@ -2,7 +2,6 @@
 
 import json
 import os
-import plistlib
 import subprocess
 import tempfile
 import time
@@ -10,13 +9,6 @@ import unittest
 from pathlib import Path
 
 from demo import SRC, make_demo, roots
-
-
-def alfred_settings():
-    """Every Configure Workflow setting at its default, as Alfred passes them to scripts (checkboxes as 1 or 0)."""
-    config = plistlib.loads((SRC / "info.plist").read_bytes())["userconfigurationconfig"]
-    value = lambda v: ("1" if v else "0") if isinstance(v, bool) else str(v)
-    return {c["variable"]: value(c["config"]["default"]) for c in config}
 
 
 class DemoCase(unittest.TestCase):
@@ -31,22 +23,12 @@ class DemoCase(unittest.TestCase):
         self._tmp.cleanup()
 
     def _run(self, cmd, cwd=SRC, **env):
+        """Runs cmd and waits for it and every job it started in the background, such as a snapshot refresh."""
         merged = {**os.environ, **self.env, **{k: str(v) for k, v in env.items() if v is not None}}
         for key in [k for k, v in env.items() if v is None]:
             merged.pop(key, None)
-        return subprocess.run(cmd, cwd=cwd, env=merged, capture_output=True, text=True, timeout=60)
-
-    def t3(self, query, **env):
-        """The t3 Script Filter's JSON for query."""
-        out = self._run(["./t3.js", query], **env)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        return json.loads(out.stdout)
-
-    def t3_and_its_background_jobs(self, query, **env):
-        """The t3 Script Filter's rows, once t3.js and every job it started in the background have exited."""
-        merged = {**os.environ, **self.env, **{k: str(v) for k, v in env.items()}}
-        proc = subprocess.Popen(["./t3.js", query], cwd=SRC, env=merged, stdout=subprocess.PIPE, text=True, start_new_session=True)
-        out, _ = proc.communicate(timeout=60)
+        proc = subprocess.Popen(cmd, cwd=cwd, env=merged, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        out, err = proc.communicate(timeout=60)
         deadline = time.time() + 30
         while time.time() < deadline:
             try:
@@ -54,7 +36,13 @@ class DemoCase(unittest.TestCase):
             except ProcessLookupError:
                 break
             time.sleep(0.05)
-        return json.loads(out)["items"]
+        return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+    def t3(self, query, **env):
+        """The t3 Script Filter's JSON for query."""
+        out = self._run(["./t3.js", query], **env)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
 
     def rows(self, query, **env):
         return self.t3(query, **env)["items"]
@@ -93,9 +81,10 @@ class DemoCase(unittest.TestCase):
         old = time.time() - 3600
         os.utime(self.snapshot, (old, old))
 
-    def wait_for_refresh(self):
-        marker = self.snapshot.parent / "refreshing"
-        deadline = time.time() + 30
-        time.sleep(0.2)
-        while marker.exists() and time.time() < deadline:
-            time.sleep(0.05)
+    def edit_threads(self, change):
+        """Calls change with the fake t3's threads, a list per project root, and saves what it returns."""
+        path = self.demo / "threads.json"
+        path.write_text(json.dumps(change(json.loads(path.read_text()))))
+
+    def sql(self, statement):
+        subprocess.run(["/usr/bin/sqlite3", f"{self.env['T3CODE_HOME']}/userdata/statev2.sqlite", statement], check=True)
