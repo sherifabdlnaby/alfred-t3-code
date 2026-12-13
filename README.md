@@ -4,9 +4,9 @@ Start [T3 Code](https://t3.codes) threads and send them messages from Alfred.
 
 ## Install
 
-Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file. T3 Code must be running, with its `t3` command installed.
+Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file. T3 Code must be running. The workflow uses T3 Code's `t3` command at `~/.local/bin/t3`; if yours is somewhere else, set **t3 command** in Configure Workflow.
 
-Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1. After a T3 Code update, run `/retest` in Claude Code from this repo to test again and update these versions.
+Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 
 ## Use
 
@@ -20,14 +20,15 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 | `⌃↩` | | Open the thread's pull request |
 | `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
-With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
+With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. The keys are the same.
+
+Start with `?words` to find the threads whose messages contain `words`.
 
 You can add these to a message:
 
 | Write | What it does |
 | --- | --- |
 | `@name` | Lists every project, thread and repo with `name` in its name. Picking a repo that is not in T3 Code adds it. |
-| `?words` | Finds threads whose messages contain `words`. |
 | `!sonnet`, `!opus` | Picks the newest model with that name, or an exact model id. |
 | `!low` … `!max` | Sets the effort. |
 | `!fast` | Turns on fast mode. |
@@ -37,10 +38,6 @@ Effort and fast mode with no model keep the thread's model, or the project's def
 ## Settings
 
 **Configure Workflow** in Alfred Preferences sets the keyword, the mode (Alfred's bar or the window), how many threads to show, the folders to search for repos, and extra model ids for `!name`. It also turns off the parts you don't use: threads, repo search, and notifications.
-
-## How it works
-
-The workflow keeps a copy of your projects and threads, so the list shows at once. When the copy is more than 5 seconds old, it refreshes in the background and the list updates while you look. It reads projects from T3 Code's database, because `t3` cannot list them, and it makes every change through `t3`.
 
 ## Development
 
@@ -53,8 +50,9 @@ Install [mise](https://mise.jdx.dev), then run `mise run setup` once. It install
 | `mise run bench` | Time each step, with and without the cache. |
 | `mise run demo:on` | Show the made-up data in Alfred, for screenshots. `demo:off` undoes it. |
 | `mise run build` | Build the `.alfredworkflow`. |
+| `mise run clean` | Remove `build/`. |
 
-To work on the installed workflow, link `src/` into Alfred's workflows folder in place of the installed copy. Each PR needs a release label (`major`, `minor`, `patch` or `skip-release`); merging it to `main` releases it. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+To work on the installed workflow, link `src/` into Alfred's workflows folder in place of the installed copy. After a T3 Code update, run `/retest` in Claude Code from this repo to test against it and update the versions above. Each PR needs a release label (`major`, `minor`, `patch` or `skip-release`); merging it to `main` releases it. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## License
 

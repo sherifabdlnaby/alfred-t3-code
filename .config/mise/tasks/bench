@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Times each step on the demo (tests/demo.py, stable numbers) and, when t3 is installed, on your real T3 Code.
+# Times each step on the demo (tests/demo.py, stable numbers) and, when t3 is installed, on the installed T3 Code.
 # The real runs use a temporary cache, never Alfred's. Results: build/bench-*.md.
 set -euo pipefail
 

@@ -36,7 +36,7 @@ setup_version = "1" # Increment when setup steps change / users must re-run setu
 
 # ── ▶️ tasks ──────────────────────────────────────────────────────────────────
 [tasks.check]
-description = "Run all checks the repo enforces on the working tree (uncommitted changes), the same suite CI runs"
+description = "Run the repo's linters and formatters on uncommitted changes. CI runs the same steps on the PR"
 alias = ["lint"]
 usage = '''
     flag "--fix"              help="apply fixes instead of only reporting"
@@ -62,8 +62,8 @@ run = "python -m unittest discover -s tests"
 description = "Time the t3 keyword and the window with and without the cache, on demo data and on your real T3 Code"
 run = ".config/mise/tasks/bench"
 
-[tasks.setup] # one-time, idempotent bootstrap; re-run when `enter` warns it's stale
-description = "One-time, idempotent project bootstrap: check prerequisites, install tools and git hooks"
+[tasks.setup]
+description = "Check prerequisites, install tools and git hooks. Re-run when the shell says setup is stale"
 depends_post = ["setup:stamp"]
 # stop early on a missing prerequisite (see [doctor.checks])
 run = "mise doctor project && mise install"
