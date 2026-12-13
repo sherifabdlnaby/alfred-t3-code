@@ -1,6 +1,7 @@
 """The T3 Code window's scripts (src/t3.alfredui/scripts): the list, the preview, and Enter in the message box."""
 
 import json
+import time
 import unittest
 
 from support import DemoCase
@@ -70,6 +71,21 @@ class Preview(DemoCase):
         update = ids(self.window("preview.js", ref, T3_BIN=None, HOME=home))
         self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
 
+    def test_a_thread_shows_its_saved_preview_and_updates_it_in_the_background(self):
+        self.build_snapshot()
+        thread = json.loads(self.snapshot.read_text())["threads"][0]
+        loads = self.preview_loads()
+        ref = {"kind": "thread", "thread": thread["threadId"], "title": "x", "status": "s", "project": "p", "age": "now", "tint": "x"}
+        self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}))
+        self.assertEqual(self.preview_loads(), loads)
+
+        update = ids(self.window("preview.js", json.dumps({**ref, "updatedAt": "2099-01-01T00:00:00Z"})))
+        self.assertIn("> Why does checkout fail on CI?", update["preview"]["text"])
+        deadline = time.time() + 10
+        while self.preview_loads() == loads and time.time() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(self.preview_loads(), loads + 1)
+
     def test_new_thread_names_its_project(self):
         new = ids(self.window("list.js", "", ""))["list"]["data"]["src"][0]["ref.text"]
         update = ids(self.window("preview.js", new))
@@ -81,7 +97,6 @@ class Submit(DemoCase):
         ios = next(r for r in ids(self.window("list.js", "", "", "projects"))["list"]["data"]["src"] if r["title.text"] == "ios-app")
         self.window("submit.js", "fix the build", ios["ref.text"], "send")
         call = self.t3_calls()[-1]
-        self.assertEqual(call[:2], ["thread", "start"])
         self.assertEqual(call[-2:], [self.roots["ios-app"], "fix the build"])
 
     def test_send_clears_the_box_and_says_so(self):

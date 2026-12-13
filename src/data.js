@@ -1,6 +1,7 @@
 #!/usr/bin/osascript -l JavaScript
 // Loads T3 Code projects and threads, saves them as snapshot.json in the workflow cache (see shared.js)
-// and prints them. "refresh": save only.
+// and prints them. "refresh": save only, then save the previews of the threads at the top of the list.
+// "preview <threadId> <updatedAt>": save that thread's preview.
 // Projects come from T3 Code's state database because the t3 CLI has no command that lists projects.
 
 ObjC.import("stdlib");
@@ -23,20 +24,37 @@ const ICON_FILES = [
 eval($.NSString.stringWithContentsOfFileEncodingError(`${scriptDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
 const t3 = t3Bin();
 const SCRATCH = `${t3Home()}/scratch`;
+const PREVIEWS_SAVED = 20;
 
 function run(argv) {
   const cache = cacheDir();
   const files = $.NSFileManager.defaultManager;
+  if (argv[0] === "preview") return savePreviews([{ threadId: argv[1], updatedAt: argv[2] }]), "";
   const marker = refreshMarker();
   files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(cache, true, $(), null);
   $("").writeToFileAtomicallyEncodingError(marker, true, $.NSUTF8StringEncoding, null);
+  let snapshot;
   try {
-    const data = JSON.stringify({ version: snapshotVersion(), ...load(cache) });
-    $(data).writeToFileAtomicallyEncodingError(`${cache}/snapshot.json`, true, $.NSUTF8StringEncoding, null);
-    return argv[0] === "refresh" ? "" : data;
+    snapshot = { version: snapshotVersion(), ...load(cache) };
+    $(JSON.stringify(snapshot)).writeToFileAtomicallyEncodingError(`${cache}/snapshot.json`, true, $.NSUTF8StringEncoding, null);
   } finally {
     files.removeItemAtPathError(marker, null);
   }
+  if (argv[0] !== "refresh") return JSON.stringify(snapshot);
+  savePreviews(snapshot.threads.slice(0, PREVIEWS_SAVED).filter((t) => readPreview(t.threadId)?.updatedAt !== t.updatedAt));
+  return "";
+}
+
+function savePreviews(threads) {
+  if (!threads.length) return;
+  const jobs = threads.map((t, i) => `${previewCommand(t.threadId)} > "$dir/${i}" &`).join(" ");
+  const outputs = app.doShellScript(`dir=$(mktemp -d); ${jobs} wait; for f in "$dir"/*; do printf '%s ' "\${f##*/}"; tr -d '\\n' < "$f"; echo; done; rm -rf "$dir"`);
+  outputs.split(/\r|\n/).forEach((line) => {
+    const [, i, json] = line.match(/^(\d+) (.*)$/) || [];
+    try {
+      savePreview(threads[i].threadId, threads[i].updatedAt, JSON.parse(json).messages);
+    } catch (e) {}
+  });
 }
 
 function load(cache) {
