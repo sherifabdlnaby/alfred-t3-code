@@ -23,7 +23,6 @@ OPENCODE = {"instanceId": "opencode", "model": "kimi-k2.5"}
 ANTIGRAVITY = {"instanceId": "antigravity", "model": "gemini-3-pro"}
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">{}</svg>'
-# Project icons in the shapes real favicons come in: a monogram, a badge, a bare mark and a pictogram.
 STOREFRONT = SVG.format(
     '<circle cx="64" cy="64" r="60" fill="#111"/>'
     '<path d="M38 94 64 34 90 94" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -44,7 +43,6 @@ DATA_PIPELINE = SVG.format(
     '<path d="M26 54c0 10 17 18 38 18s38-8 38-18M26 76c0 10 17 18 38 18s38-8 38-18" fill="none" stroke="#1D4ED8" stroke-width="4"/>'
     '<ellipse cx="64" cy="32" rx="38" ry="17" fill="#93C5FD"/>'
 )
-# The logo of github.com/sherifabdlnaby/skills.
 SHERIFF_STAR = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="240" height="240">'
     '<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/>'
@@ -92,7 +90,6 @@ MESSAGES = [
     ("t-checkout", "The test waits for a fixed 2s timeout. I replaced it with a wait for the order event."),
     ("t-refunds", "Refunds over the order total now fail with a clear error."),
 ]
-# What "t3 thread show" returns for each thread; a thread not listed gets the checkout conversation.
 CONVERSATIONS = {
     "t-checkout": [
         ("user", "Checkout is flaky again."),

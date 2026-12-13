@@ -11,7 +11,7 @@ Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without
 
 ## Install
 
-You need Alfred 6 with the Powerpack. Alfred 5 is not supported.
+You need Alfred 6 with the Powerpack. Alfred 5 does not work.
 
 1. Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file.
 2. Keep T3 Code running. The workflow uses its `t3` command at `~/.local/bin/t3`; if yours is somewhere else, set **t3 command** in Configure Workflow.

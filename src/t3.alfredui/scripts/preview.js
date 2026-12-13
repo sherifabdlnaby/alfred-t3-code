@@ -68,7 +68,7 @@ function messages(ref) {
   }
 }
 
-// T3 Code's provider logos, named by driver. A driver with no logo shows a generic chip.
+// T3 Code's provider logos, named by driver.
 function providerIcon(driver) {
   const logo = `${workflowDir()}/providers/${driver}.png`;
   if (!$.NSFileManager.defaultManager.fileExistsAtPath(logo)) {
