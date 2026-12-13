@@ -133,5 +133,6 @@
       }
     }
   ],
-  "padding": 6
+  "padding": 6,
+  "focusable": false
 }

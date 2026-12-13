@@ -40,7 +40,7 @@ function run(argv) {
         if (type === "folder") return [folderRow(item, msg, models)];
         if (type === "thread") {
           const first = !msg.name && all[i - 1]?.type === "project";
-          return [...(first ? [{ title: "Recent threads", valid: false, icon: { path: "separator.png" } }] : []), threadRow(item, msg, models)];
+          return [...(first ? [{ title: "──────────  Recent threads  ──────────", valid: false, icon: { path: "separator.png" } }] : []), threadRow(item, msg, models)];
         }
         const row = projectRow(item, msg, models);
         return [msg.name ? { ...row, title: `New thread in ${row.title}` } : row];
