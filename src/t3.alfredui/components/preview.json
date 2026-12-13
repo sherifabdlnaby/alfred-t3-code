@@ -1,0 +1,76 @@
+{
+  "constraints": {
+    "region": "centre"
+  },
+  "type": "view",
+  "layout": "border",
+  "components": [
+    {
+      "constraints": {
+        "region": "left",
+        "size": {
+          "width": 1
+        }
+      },
+      "type": "view",
+      "layout": "stack",
+      "background": "separatorColor"
+    },
+    {
+      "constraints": {
+        "region": "centre"
+      },
+      "type": "view",
+      "layout": "border",
+      "padding": 16,
+      "spacing": 10,
+      "components": [
+        {
+          "constraints": {
+            "region": "top"
+          },
+          "type": "view",
+          "layout": "inline",
+          "direction": "vertical",
+          "spacing": 4,
+          "components": [
+            {
+              "id": "previewTitle",
+              "type": "label",
+              "text": "",
+              "linebreak": "wordwrap",
+              "font": {
+                "size": 17,
+                "weight": "semibold"
+              }
+            },
+            {
+              "id": "previewMeta",
+              "type": "label",
+              "text": "",
+              "colour": "secondaryLabelColor",
+              "font": {
+                "size": "small",
+                "weight": "medium"
+              }
+            }
+          ]
+        },
+        {
+          "constraints": {
+            "region": "centre"
+          },
+          "id": "preview",
+          "type": "markdownarea",
+          "background": null,
+          "paragraphspacing": 4,
+          "behaviour": {
+            "mode": "replace",
+            "scroll": "end"
+          },
+          "text": ""
+        }
+      ]
+    }
+  ]
+}

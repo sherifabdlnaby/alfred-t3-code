@@ -1,0 +1,139 @@
+{
+  "constraints": {
+    "region": "left",
+    "size": {
+      "width": 400
+    }
+  },
+  "id": "list",
+  "type": "dataview",
+  "placeholder": "Nothing matches",
+  "spacing": 0,
+  "behaviour": {
+    "selection": {
+      "wrap": "vertical"
+    }
+  },
+  "cell": {
+    "height": 48,
+    "root": {
+      "id": "cell",
+      "type": "view",
+      "layout": "border",
+      "padding": 8,
+      "spacing": 10,
+      "cornerradius": 6,
+      "components": [
+        {
+          "constraints": {
+            "region": "left",
+            "size": 28,
+            "position": "centre"
+          },
+          "id": "icon",
+          "type": "imageview",
+          "resize": "fit"
+        },
+        {
+          "constraints": {
+            "region": "centre",
+            "position": "centre",
+            "stretch": "horizontal"
+          },
+          "type": "view",
+          "layout": "inline",
+          "direction": "vertical",
+          "spacing": 2,
+          "components": [
+            {
+              "id": "title",
+              "type": "label",
+              "font": {
+                "size": 14
+              }
+            },
+            {
+              "id": "subtitle",
+              "type": "label",
+              "font": {
+                "size": "small"
+              }
+            }
+          ]
+        },
+        {
+          "constraints": {
+            "region": "right"
+          },
+          "type": "view",
+          "layout": "inline",
+          "direction": "horizontal",
+          "components": [
+            {
+              "constraints": {
+                "size": 12,
+                "position": "centre"
+              },
+              "id": "statusIcon",
+              "type": "imageview"
+            },
+            {
+              "constraints": {
+                "size": {
+                  "width": 1
+                }
+              },
+              "id": "ref",
+              "type": "label",
+              "hidden": true
+            }
+          ]
+        }
+      ]
+    },
+    "init": {
+      "cell.background": null,
+      "title.colour": "labelColor",
+      "subtitle.colour": "secondaryLabelColor"
+    },
+    "selected": {
+      "cell.background": "alfredSelectedResultBackgroundColor",
+      "title.colour": "alfredSelectedResultTextColor",
+      "subtitle.colour": "alfredSelectedResultTextColor"
+    }
+  },
+  "data": {
+    "type": "basic",
+    "src": []
+  },
+  "events": [
+    {
+      "triggers": "preload",
+      "action": {
+        "type": "script",
+        "src": "./scripts/list.js",
+        "args": [
+          "",
+          "{var:query}",
+          "init"
+        ]
+      }
+    },
+    {
+      "triggers": "changed",
+      "action": {
+        "type": "script",
+        "src": "./scripts/preview.js",
+        "args": [
+          "{value:list.selected.ref.text}",
+          "{value:projectPicker.selected.text}"
+        ],
+        "variables": {
+          "selected": "{value:list.selected.ref.text}"
+        },
+        "async": true
+      }
+    }
+  ],
+  "padding": 6
+}

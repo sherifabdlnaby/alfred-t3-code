@@ -1,0 +1,21 @@
+# Build output
+build/
+*.alfredworkflow
+src/info.plist.bak
+
+# Alfred writes the Configure Workflow values here (per machine)
+src/prefs.plist
+
+# Python
+__pycache__/
+
+# OS
+.DS_Store
+._*
+
+# IDE
+.idea/
+.vscode/
+
+# mise local overrides (never commit)
+mise.local.toml

@@ -1,0 +1,56 @@
+{
+  "constraints": {
+    "region": "bottom"
+  },
+  "type": "view",
+  "layout": "inline",
+  "direction": "vertical",
+  "components": [
+    {
+      "constraints": {
+        "size": {
+          "height": 1
+        }
+      },
+      "type": "view",
+      "layout": "stack",
+      "background": "separatorColor"
+    },
+    {
+      "type": "view",
+      "layout": "border",
+      "padding": 8,
+      "components": [
+        {
+          "constraints": {
+            "region": "left",
+            "insets": {
+              "left": 8
+            }
+          },
+          "id": "notice",
+          "type": "label",
+          "text": "",
+          "colour": "secondaryLabelColor",
+          "font": {
+            "size": "small"
+          }
+        },
+        {
+          "constraints": {
+            "region": "right",
+            "insets": {
+              "right": 8
+            }
+          },
+          "type": "label",
+          "text": "↩ Send    ⌘↩ Worktree    ⌥↩ Send and open    ⌘O Open in T3",
+          "colour": "tertiaryLabelColor",
+          "font": {
+            "size": "small"
+          }
+        }
+      ]
+    }
+  ]
+}

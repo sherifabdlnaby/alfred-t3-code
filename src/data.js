@@ -1,0 +1,159 @@
+#!/usr/bin/osascript -l JavaScript
+// Loads T3 Code projects and threads, saves them as snapshot.json in the workflow cache (see shared.js)
+// and prints them. "refresh": save only.
+// Projects come from T3 Code's state database because the t3 CLI has no command that lists projects.
+
+ObjC.import("stdlib");
+
+const app = Application.currentApplication();
+app.includeStandardAdditions = true;
+const home = $.getenv("HOME");
+
+// Same files, in the same order, that T3 Code checks for a project's icon.
+const ICON_FILES = [
+  "favicon.svg", "favicon.ico", "favicon.png",
+  "public/favicon.svg", "public/favicon.ico", "public/favicon.png",
+  "web/public/favicon.svg", "web/public/favicon.ico", "web/public/favicon.png",
+  "app/favicon.ico", "app/favicon.png", "app/icon.svg", "app/icon.png", "app/icon.ico",
+  "src/favicon.ico", "src/favicon.svg", "src/app/favicon.ico", "src/app/icon.svg", "src/app/icon.png",
+  "assets/icon.svg", "assets/icon.png", "assets/logo.svg", "assets/logo.png",
+  ".idea/icon.svg", "Resources/AppIcon.icns", "AppIcon.icns",
+];
+
+eval($.NSString.stringWithContentsOfFileEncodingError(`${scriptDir()}/shared.js`, $.NSUTF8StringEncoding, null).js);
+const t3 = t3Bin();
+const SCRATCH = `${t3Home()}/scratch`;
+
+function run(argv) {
+  const cache = cacheDir();
+  const files = $.NSFileManager.defaultManager;
+  const marker = refreshMarker();
+  files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(cache, true, $(), null);
+  $("").writeToFileAtomicallyEncodingError(marker, true, $.NSUTF8StringEncoding, null);
+  try {
+    const data = JSON.stringify({ version: snapshotVersion(), ...load(cache) });
+    $(data).writeToFileAtomicallyEncodingError(`${cache}/snapshot.json`, true, $.NSUTF8StringEncoding, null);
+    return argv[0] === "refresh" ? "" : data;
+  } finally {
+    files.removeItemAtPathError(marker, null);
+  }
+}
+
+function load(cache) {
+  const sql =
+    "select project_id, title, workspace_root, updated_at, default_model_selection_json from projection_projects " +
+    "where deleted_at is null and archived_at is null";
+  const rows = JSON.parse(
+    app.doShellScript(`/usr/bin/sqlite3 -readonly -json '${t3Home()}/userdata/statev2.sqlite' "${sql}"`) || "[]",
+  );
+
+  const titles = Object.fromEntries(rows.map((p) => [p.project_id, p.title]));
+  const jobs = rows.map((p) => `'${t3}' thread list --json --project '${p.workspace_root}' &`).join(" ");
+  const threads = app
+    .doShellScript(`${jobs} wait`)
+    .split(/\r|\n/)
+    .filter(Boolean)
+    .flatMap((l) => JSON.parse(l))
+    .filter((t) => titles[t.projectId])
+    .map((t) => ({
+      threadId: t.threadId,
+      title: t.title,
+      link: t.link,
+      projectId: t.projectId,
+      projectTitle: titles[t.projectId],
+      modelSelection: { instanceId: t.providerInstanceId, model: t.model },
+      ...statusOf(t),
+      settled: t.settled,
+      updatedAt: t.updatedAt,
+    }))
+    .sort((a, b) => a.settled - b.settled || b.updatedAt.localeCompare(a.updatedAt));
+
+  const lastActive = (p) => threads.find((t) => t.projectId === p.project_id)?.updatedAt ?? p.updated_at;
+  const projects = rows
+    .map((p) => ({
+      projectId: p.project_id,
+      title: p.title,
+      root: p.workspace_root,
+      folder: p.workspace_root.split("/").pop(),
+      scratch: p.workspace_root === SCRATCH,
+      icon: projectIcon(p, cache) || `${scriptDir()}/icon.png`,
+      modelSelection: p.default_model_selection_json ? JSON.parse(p.default_model_selection_json) : null,
+      lastActive: lastActive(p),
+    }))
+    .sort((a, b) => a.scratch - b.scratch || b.lastActive.localeCompare(a.lastActive));
+
+  const known = new Set(rows.map((p) => p.workspace_root));
+  const roots = setting("repo_roots", "~/code")
+    .split(",")
+    .map((r) => `'${r.trim().replace(/^~/, home)}'`)
+    .join(" ");
+  const folders = app
+    .doShellScript(`find ${roots} -maxdepth 3 -name .git -not -path '*/.worktrees/*' 2>/dev/null; true`)
+    .split(/\r|\n/)
+    .filter(Boolean)
+    .map((git) => git.replace(/\/\.git$/, ""))
+    .filter((root) => !known.has(root))
+    .map((root) => ({ root, folder: root.split("/").pop() }));
+
+  return { projects, threads, folders, models: models(threads, projects) };
+}
+
+function models(threads, projects) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError(`${t3Home()}/userdata/settings.json`, $.NSUTF8StringEncoding, null);
+  const settings = text.isNil() ? {} : JSON.parse(text.js);
+  const drivers = {};
+  for (const [id, instance] of Object.entries(settings.providerInstances || {})) {
+    if (instance.enabled !== false) drivers[id] = instance.driver || id;
+  }
+  const preferences = settings.providerModelPreferences || {};
+  const extra = setting("extra_models", "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.includes(":"))
+    .map((s) => ({ instanceId: s.slice(0, s.indexOf(":")), model: s.slice(s.indexOf(":") + 1) }));
+  const known = [
+    ...extra,
+    settings.defaultModelSelection,
+    settings.fallbackModelSelection,
+    ...Object.entries(preferences).flatMap(([instanceId, p]) => (p.modelOrder || []).map((model) => ({ instanceId, model }))),
+    ...projects.map((p) => p.modelSelection),
+    ...threads.map((t) => t.modelSelection),
+  ].filter((m) => m && m.instanceId && m.model);
+  const unique = [...new Map(known.map((m) => [`${m.instanceId}:${m.model}`, m])).values()];
+  return {
+    default: settings.defaultModelSelection,
+    drivers,
+    hidden: Object.values(preferences).flatMap((p) => p.hiddenModels || []),
+    known: unique.map(({ instanceId, model }) => ({ instanceId, model })),
+  };
+}
+
+// Alfred does not draw SVG icons, so sips renders each one to a PNG in the workflow cache. It writes a file of its
+// own and renames it into place, because two refreshes can render the same icon at once.
+function projectIcon(project, cache) {
+  const files = $.NSFileManager.defaultManager;
+  const found = ICON_FILES.map((f) => `${project.workspace_root}/${f}`).find((f) => files.fileExistsAtPath(f));
+  if (!found || !found.endsWith(".svg")) return found;
+
+  const dir = `${cache}/icons/${project.project_id}`;
+  const png = `${dir}/icon.png`;
+  app.doShellScript(
+    `mkdir -p '${dir}' && { [ '${png}' -nt '${found}' ] || { sips -s format png '${found}' --out "${png}.$$.png" >/dev/null && mv -f "${png}.$$.png" '${png}'; }; }`,
+  );
+  return png;
+}
+
+function statusOf(t) {
+  if (t.waitingForInput) return { status: "Needs your answer", statusKey: "waiting" };
+  if (t.status === "running") return { status: "Running", statusKey: "running" };
+  if (t.status === "failed") return { status: "Failed", statusKey: "failed" };
+  if (t.status === "interrupted") return { status: "Interrupted", statusKey: "interrupted" };
+  if (!t.settled) return { status: "Done, not settled", statusKey: "done" };
+  return { status: "Settled", statusKey: "settled" };
+}
+
+function scriptDir() {
+  const script = $.NSProcessInfo.processInfo.arguments.js.map((a) => a.js).find((a) => a.endsWith("data.js"));
+  const absolute = script.startsWith("/") ? script : `${$.NSFileManager.defaultManager.currentDirectoryPath.js}/${script}`;
+  return $(absolute).stringByStandardizingPath.stringByDeletingLastPathComponent.js;
+}
