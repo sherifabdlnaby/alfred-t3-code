@@ -33,6 +33,17 @@ THREADS = [
     ("t-coffee", "scratch", "Best espresso grinder under $300", "completed", False, True, 900, OPUS),
 ]
 REPOS = ["kubernetes-charts", "design-system"]
+PULL_REQUESTS = {
+    "t-refunds": [
+        {"number": 41, "url": "https://github.com/acme/payments-api/pull/41", "state": "merged"},
+        {"number": 42, "url": "https://github.com/acme/payments-api/pull/42", "state": "open"},
+    ],
+}
+MESSAGES = [
+    ("t-checkout", "Why does checkout fail on CI?"),
+    ("t-checkout", "The test waits for a fixed 2s timeout. I replaced it with a wait for the order event."),
+    ("t-refunds", "Refunds over the order total now fail with a clear error."),
+]
 LOGO = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
     '<rect width="128" height="128" rx="28" fill="{colour}"/>'
@@ -109,6 +120,16 @@ def make_demo(root):
     db.executemany("insert into projection_projects values (?, ?, ?, ?, null, null, null)", rows)
     db.commit()
     db.close()
+    # macOS's sqlite3 has the trigram tokenizer T3 Code's message search uses; Python's sqlite module may not.
+    messages = "".join(
+        f"insert into orchestration_v2_projection_messages values ({i}, '{tid}', '{json.dumps({'text': text})}');"
+        f"insert into orchestration_v2_message_search (rowid, text) values ({i}, '{text}');"
+        for i, (tid, text) in enumerate(MESSAGES, 1)
+    )
+    subprocess.run(["/usr/bin/sqlite3", home / "userdata" / "statev2.sqlite",
+                    "create table orchestration_v2_projection_messages (rowid integer primary key, thread_id text, payload_json text);"
+                    "create virtual table orchestration_v2_message_search using fts5(text, content='', contentless_delete=1,"
+                    " tokenize='trigram remove_diacritics 1');" + messages], check=True)
 
     threads = {}
     for tid, pid, title, status, waiting, settled, minutes, model in THREADS:
@@ -116,6 +137,7 @@ def make_demo(root):
             "threadId": tid, "projectId": pid, "title": title, "status": status, "waitingForInput": waiting,
             "settled": settled, "updatedAt": iso(minutes), "providerInstanceId": model["instanceId"],
             "model": model["model"], "link": f"https://app.t3.codes/threads/demo-env/{tid}",
+            "pullRequests": PULL_REQUESTS.get(tid, []),
         })
     (root / "threads.json").write_text(json.dumps(threads))
 

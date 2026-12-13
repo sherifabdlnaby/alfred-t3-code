@@ -10,13 +10,14 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 
 ## Use
 
-`t3 <message>` shows a **New thread** row for your last project, then your threads, open ones first.
+`t3 <message>` shows a **New thread** row for your last project, then your threads: the ones waiting on you first, then open ones.
 
 | Key | On New thread | On a thread |
 | --- | --- | --- |
 | `↩` | Start a thread with the message | Send the message |
 | `⌘↩` | Start it in a new git worktree | Open the thread in T3 Code |
 | `⌥↩` | Start it and open it | Send and open the thread |
+| `⌃↩` | | Open the thread's pull request |
 | `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
 
 With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: the same list, the selected thread's messages, and a message box. `⇥` works the same way there.
@@ -26,6 +27,7 @@ You can add these to a message:
 | Write | What it does |
 | --- | --- |
 | `@name` | Lists every project, thread and repo with `name` in its name. Picking a repo that is not in T3 Code adds it. |
+| `?words` | Finds threads whose messages contain `words`. |
 | `!sonnet`, `!opus` | Picks the newest model with that name, or an exact model id. |
 | `!low` … `!max` | Sets the effort. |
 | `!fast` | Turns on fast mode. |

@@ -31,7 +31,7 @@ function run(argv) {
   const { projects, threads } = data;
   const icons = Object.fromEntries(projects.map((p) => [p.projectId, p.icon]));
   const mode = event === "tab" ? nextMode(currentMode, selected) : currentMode;
-  const { name } = parseMessage(composer, data.models);
+  const { name, search } = parseMessage(composer, data.models);
 
   const row = (uid, icon, title, subtitle, style, ref) => ({
     uid,
@@ -62,7 +62,7 @@ function run(argv) {
       where: f.root.replace(home, "~"),
     });
   const threadRow = (t) =>
-    row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, `${t.projectTitle} · ${ago(t.updatedAt)}`, STYLES[t.statusKey], {
+    row(`thread:${t.threadId}`, { type: "file", src: icons[t.projectId] }, t.title, [t.projectTitle, ago(t.updatedAt), pullRequestLabel(t)].filter(Boolean).join(" · "), STYLES[t.statusKey], {
       kind: "thread",
       thread: t.threadId,
       title: t.title,
@@ -89,6 +89,12 @@ function run(argv) {
       ...threads.slice(0, THREADS).map(threadRow),
     ];
     if (event === "tab") select = `project:${(projectOf(currentMode) || projects[0]).projectId}`;
+  } else if (search !== null) {
+    const byId = Object.fromEntries(threads.map((t) => [t.threadId, t]));
+    rows = searchThreads(search)
+      .filter((hit) => byId[hit.threadId])
+      .slice(0, THREADS)
+      .map((hit) => ({ ...threadRow(byId[hit.threadId]), "subtitle.text": `${byId[hit.threadId].projectTitle} · ${hit.snippet}` }));
   } else if (name !== null) {
     rows = matchName(data, name).flatMap(({ type, item }, i, all) => {
       if (type === "folder") return [folderRow(item)];
