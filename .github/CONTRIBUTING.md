@@ -4,7 +4,7 @@ Read the [Code of Conduct](CODE_OF_CONDUCT.md) first.
 
 ## Development setup
 
-See the [README's Development section](../README.md#development).
+See **Development** in the [README](../README.md).
 
 ## Pull requests
 
