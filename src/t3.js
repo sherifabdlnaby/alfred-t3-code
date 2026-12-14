@@ -11,13 +11,13 @@ const WINDOW_REOPEN_GUARD_SECONDS = 2;
 
 function run(argv) {
   const query = (argv[0] || "").trim();
-  if (setting("mode", "bar") === "window") {
+  if (setting("mode", "window") === "window") {
     // The trigger closes a window that is open, so the keystrokes typed before Alfred's bar closes must not repeat it.
     const opened = `${cacheDir()}/window-opened`;
     if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > WINDOW_REOPEN_GUARD_SECONDS) {
       app.doShellScript(`mkdir -p ${shellQuote(cacheDir())}; touch ${shellQuote(opened)}; (action=window ./run.sh ${shellQuote(query)} >/dev/null 2>&1 &)`);
     }
-    return output([{ title: "Opening the T3 Code window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
+    return output([{ title: "Opening the Alfred Window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
   }
   let projects, threads, folders, models;
   try {

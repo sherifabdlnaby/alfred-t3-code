@@ -3,7 +3,7 @@
 Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without leaving what you are doing.
 
 <p align="center">
-  <img src="docs/media/start.gif" width="760" alt="Alfred opens with ⌘Space and t3 is typed, which opens the T3 Code window. The message Add Apple Pay to checkout is typed, the right arrow moves to the projects, the down arrow picks ios-app, and Return starts the thread there.">
+  <img src="docs/media/start.gif" width="760" alt="Alfred opens with ⌘Space and t3 is typed, which opens the Alfred Window. The message Add Apple Pay to checkout is typed, the right arrow moves to the projects, the down arrow picks ios-app, and Return starts the thread there.">
 </p>
 
 <table>
@@ -13,8 +13,8 @@ Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without
     <th width="33%">Alfred's bar</th>
   </tr>
   <tr>
-    <td><img width="100%" src="docs/media/reply.gif" alt="The T3 Code window: the thread Add partial refunds, which needs an answer, comes first. Down selects it and shows its question. The answer Yes, restock them is typed and Return sends it to the thread."></td>
-    <td><img width="100%" src="docs/media/search.gif" alt="The T3 Code window: ?timeout is typed and finds Fix flaky checkout test, whose messages mention a fixed 2s timeout."></td>
+    <td><img width="100%" src="docs/media/reply.gif" alt="The Alfred Window: the thread Add partial refunds, which needs an answer, comes first. Down selects it and shows its question. The answer Yes, restock them is typed and Return sends it to the thread."></td>
+    <td><img width="100%" src="docs/media/search.gif" alt="The Alfred Window: ?timeout is typed and finds Fix flaky checkout test, whose messages mention a fixed 2s timeout."></td>
     <td><img width="100%" src="docs/media/bar.gif" alt="Alfred opens with ⌘Space. t3 and the message Speed up image uploads are typed, Tab opens the project list, the down arrow picks skills, and Return starts the thread there."></td>
   </tr>
 </table>
@@ -24,7 +24,7 @@ Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without
 
 ## Install
 
-You need Alfred 6 with the Powerpack. Alfred 5 does not work.
+You need Alfred 6 with the Powerpack.
 
 1. Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file.
 2. Keep T3 Code running. The workflow uses its `t3` command at `~/.local/bin/t3`; if yours is somewhere else, set **t3 command** in Configure Workflow.
@@ -35,38 +35,23 @@ Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
 
 Type `t3` and a message.
 
-- `↩` starts a thread with the message in your last project.
-- The threads that need your answer come first. Pick one and `↩` sends the message to it.
-- `⌥↩` in the bar, or `⌘↩` in the window, also opens the thread in T3 Code.
+- <kbd>↩</kbd> starts a thread with the message in your last project.
+- Threads are sorted by what needs input first. Pick one and <kbd>↩</kbd> sends the message to it.
+- <kbd>⌘</kbd><kbd>↩</kbd> in the window, or <kbd>⌥</kbd><kbd>↩</kbd> in the bar, also opens the thread in T3 Code.
 - `@name` finds a project, thread or repo. `?words` searches what threads said.
 
 <details>
-<summary><b>Alfred bar or a window</b></summary>
+<summary><b>Alfred Window or Alfred's bar</b></summary>
 
 <br>
 
-**Configure Workflow** sets **Mode**. The default is Alfred's bar.
-
-**T3 Code window** opens a window with your threads on the left. On the right, a thread shows its status, model, pull request and latest messages; New thread shows your projects.
+**Configure Workflow** sets **Mode**. The default, **Alfred Window (Alfred 6 UI)**, opens a window with your threads on the left. On the right, a thread shows its status, model, pull request and latest messages; New thread shows your projects.
 
 <p align="center">
-  <img src="docs/media/window.png" width="680" alt="The T3 Code window with a thread selected: its status, model and pull request, then its latest messages.">
+  <img src="docs/media/window.png" width="680" alt="The Alfred Window with a thread selected: its status, model and pull request, then its latest messages.">
 </p>
 
-</details>
-
-<details>
-<summary><b>Keys in Alfred's bar</b></summary>
-
-<br>
-
-| Key | On New thread | On a thread |
-| --- | --- | --- |
-| `↩` | Start a thread with the message | Send the message |
-| `⌘↩` | Start it in a new git worktree | Open the thread in T3 Code |
-| `⌥↩` | Start it and open it | Send and open the thread |
-| `⌃↩` | | Open the thread's pull request |
-| `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
+**Alfred's bar** lists the same threads and projects in Alfred's results.
 
 </details>
 
@@ -79,12 +64,27 @@ The footer shows the keys for the selected row.
 
 | Key | On New thread | On a thread |
 | --- | --- | --- |
-| `↩` | Start a thread with the message | Send the message |
-| `⌘↩` | Start it and open it | Send and open the thread. With no message, open the thread. |
-| `⇧⌘↩` | Start it in a new git worktree | |
-| `⌘P` | | Open the thread's pull request |
+| <kbd>↩</kbd> | Start a thread with the message | Send the message |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Start it and open it | Send and open the thread. With no message, open the thread. |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↩</kbd> | Start it in a new git worktree | |
+| <kbd>⌘</kbd><kbd>P</kbd> | | Open the thread's pull request |
 
-On New thread, `→` moves to your projects on the right: `↑` `↓` pick one, and `↩` starts the thread there. `←` goes back to the threads.
+On New thread, <kbd>→</kbd> moves to your projects on the right: <kbd>↑</kbd> <kbd>↓</kbd> pick one, and <kbd>↩</kbd> starts the thread there. <kbd>←</kbd> goes back to the threads.
+
+</details>
+
+<details>
+<summary><b>Keys in Alfred's bar</b></summary>
+
+<br>
+
+| Key | On New thread | On a thread |
+| --- | --- | --- |
+| <kbd>↩</kbd> | Start a thread with the message | Send the message |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Start it in a new git worktree | Open the thread in T3 Code |
+| <kbd>⌥</kbd><kbd>↩</kbd> | Start it and open it | Send and open the thread |
+| <kbd>⌃</kbd><kbd>↩</kbd> | | Open the thread's pull request |
+| <kbd>⇥</kbd> | List your projects, then your threads. <kbd>⇥</kbd> again on a project lists its threads. | |
 
 </details>
 

@@ -183,6 +183,11 @@ class Settings(DemoCase):
         self.assertIn("don't break it", self.commands())
         self.assertEqual(self.t3_calls(), [])
 
+    def test_the_keyword_opens_the_window_when_mode_is_not_set(self):
+        rows = self.rows("hi", mode=None)
+        self.assertEqual(rows[0]["variables"], {"action": "window"})
+        self.assertIn('run trigger "window"', self.commands())
+
     def test_window_mode_opens_the_window_at_most_once_every_2_seconds(self):
         marker = self.snapshot.parent / "window-opened"
         marker.parent.mkdir(parents=True, exist_ok=True)

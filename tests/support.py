@@ -41,8 +41,8 @@ class DemoCase(unittest.TestCase):
         return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
 
     def t3(self, query, **env):
-        """The t3 Script Filter's JSON for query."""
-        out = self._run(["./t3.js", query], **env)
+        """The t3 Script Filter's JSON for query, in Alfred's bar unless env sets mode."""
+        out = self._run(["./t3.js", query], **{"mode": "bar", **env})
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 

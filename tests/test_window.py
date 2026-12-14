@@ -1,4 +1,4 @@
-"""The T3 Code window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
+"""The Alfred Window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
 
 import json
 import unittest
