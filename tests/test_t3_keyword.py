@@ -19,7 +19,9 @@ class DefaultRows(DemoCase):
         titles = [r["title"] for r in self.rows("hi")[1:]]
         self.assertEqual(titles, [
             "Add partial refunds", "Fix flaky checkout test", "Rewrite the pricing page copy",
-            "Crash on launch in iOS 27", "Upgrade the Stripe SDK", "Best espresso grinder under $300",
+            "Crash on launch in iOS 27", "Write a skill for release notes", "Speed up the nightly dbt run",
+            "Tighten the review skill's rules", "Backfill November events", "Upgrade the Stripe SDK",
+            "Best espresso grinder under $300",
         ])
 
     def test_a_thread_row_sends_the_message_to_that_thread(self):
@@ -53,16 +55,17 @@ class DefaultRows(DemoCase):
         self.assertIn("Crash on launch in iOS 27", [r["title"] for r in self.rows("hi")])
 
     def test_tab_on_new_thread_opens_the_picker(self):
-        self.assertEqual(self.rows("fix it")[0]["autocomplete"], "fix it @")
-        self.assertEqual(self.rows("")[0]["autocomplete"], "@")
+        self.assertEqual(self.rows("fix it")[0]["autocomplete"], " fix it @")
+        self.assertEqual(self.rows("")[0]["autocomplete"], " @")
 
 
 class Picker(DemoCase):
     def test_lists_projects_by_recent_use_then_recent_threads(self):
         rows = self.rows("fix it @")
-        self.assertEqual([r["title"] for r in rows[:4]], ["acme-storefront", "payments-api", "ios-app", "No project"])
-        self.assertFalse(rows[4]["valid"])
-        self.assertEqual(rows[5]["title"], "Add partial refunds")
+        projects = ["acme-storefront", "payments-api", "ios-app", "skills", "data-pipeline", "No project"]
+        self.assertEqual([r["title"] for r in rows[:6]], projects)
+        self.assertFalse(rows[6]["valid"])
+        self.assertEqual(rows[7]["title"], "Add partial refunds")
 
     def test_tab_on_a_project_lists_its_threads(self):
         row = next(r for r in self.rows("fix it !sonnet @") if r["title"] == "payments-api")
@@ -78,7 +81,7 @@ class Picker(DemoCase):
         self.assertEqual(view[0]["title"], "Send to Add partial refunds")
         self.assertEqual(view[0]["arg"], "fix it")
         self.assertEqual(view[0]["variables"]["model"], "claude-sonnet-5-5")
-        self.assertIn("order event", view[1]["text"]["largetype"])
+        self.assertIn("restock", view[1]["text"]["largetype"])
 
     def test_the_thread_view_survives_a_rename(self):
         row = next(r for r in self.rows("") if r["title"] == "Crash on launch in iOS 27")
@@ -179,6 +182,11 @@ class Settings(DemoCase):
         self.assertIn("demo.bundle", self.commands())
         self.assertIn("don't break it", self.commands())
         self.assertEqual(self.t3_calls(), [])
+
+    def test_the_keyword_opens_the_window_when_mode_is_not_set(self):
+        rows = self.rows("hi", mode=None)
+        self.assertEqual(rows[0]["variables"], {"action": "window"})
+        self.assertIn('run trigger "window"', self.commands())
 
     def test_window_mode_opens_the_window_at_most_once_every_2_seconds(self):
         marker = self.snapshot.parent / "window-opened"

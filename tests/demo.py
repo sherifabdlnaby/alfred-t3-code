@@ -17,20 +17,64 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 OPUS = {"instanceId": "claudeAgent", "model": "claude-opus-5-5"}
 FABLE = {"instanceId": "claudeAgent", "model": "claude-fable-5-2"}
 SONNET = {"instanceId": "claudeAgent", "model": "claude-sonnet-5-5"}
+CODEX = {"instanceId": "codex", "model": "gpt-5.5"}
+CURSOR = {"instanceId": "cursor", "model": "composer-2"}
+OPENCODE = {"instanceId": "opencode", "model": "kimi-k2.5"}
+ANTIGRAVITY = {"instanceId": "antigravity", "model": "gemini-3-pro"}
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">{}</svg>'
+STOREFRONT = SVG.format(
+    '<circle cx="64" cy="64" r="60" fill="#111"/>'
+    '<path d="M38 94 64 34 90 94" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="64" cy="78" r="8" fill="#FF6B35"/>'
+)
+PAYMENTS = SVG.format(
+    '<polygon points="64,8 113,36 113,92 64,120 15,92 15,36" fill="#E7F8F0" stroke="#0E9F6E" stroke-width="8" stroke-linejoin="round"/>'
+    '<path d="M50 44c-8 0-10 5-10 10v4c0 4-2 6-6 6 4 0 6 2 6 6v4c0 5 2 10 10 10M78 44c8 0 10 5 10 10v4c0 4 2 6 6 6-4 0-6 2-6 6v4c0 5-2 10-10 10"'
+    ' fill="none" stroke="#0E9F6E" stroke-width="7" stroke-linecap="round"/>'
+    '<circle cx="64" cy="64" r="7" fill="#0E9F6E"/>'
+)
+IOS_APP = SVG.format(
+    '<circle cx="46" cy="48" r="30" fill="#FF7A59" fill-opacity=".85"/><circle cx="82" cy="48" r="30" fill="#FFC53D" fill-opacity=".85"/>'
+    '<circle cx="64" cy="80" r="30" fill="#2BB5A0" fill-opacity=".85"/>'
+)
+DATA_PIPELINE = SVG.format(
+    '<path d="M26 32v62c0 10 17 18 38 18s38-8 38-18V32" fill="#3B82F6"/>'
+    '<path d="M26 54c0 10 17 18 38 18s38-8 38-18M26 76c0 10 17 18 38 18s38-8 38-18" fill="none" stroke="#1D4ED8" stroke-width="4"/>'
+    '<ellipse cx="64" cy="32" rx="38" ry="17" fill="#93C5FD"/>'
+)
+SHERIFF_STAR = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="240" height="240">'
+    '<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/>'
+    '<stop offset="0.5" stop-color="#f2b632"/><stop offset="1" stop-color="#b9771a"/></linearGradient></defs>'
+    '<g fill="url(#gold)" stroke="#7a4a0c" stroke-width="10" stroke-linejoin="round">'
+    '<polygon points="256.0,56.0 312.0,159.0 429.2,156.0 368.0,256.0 429.2,356.0 312.0,353.0 256.0,456.0 200.0,353.0 82.8,356.0 144.0,256.0 82.8,156.0 200.0,159.0"/>'
+    '<circle cx="256.0" cy="48.0" r="30"/><circle cx="436.1" cy="152.0" r="30"/><circle cx="436.1" cy="360.0" r="30"/>'
+    '<circle cx="256.0" cy="464.0" r="30"/><circle cx="75.9" cy="360.0" r="30"/><circle cx="75.9" cy="152.0" r="30"/></g>'
+    '<circle cx="256" cy="256" r="76" fill="none" stroke="#7a4a0c" stroke-width="8"/>'
+    '<polygon points="256.0,210.0 267.2,240.6 299.7,241.8 274.1,261.9 283.0,293.2 256.0,275.0 229.0,293.2 237.9,261.9 212.3,241.8 244.8,240.6" fill="#7a4a0c"/>'
+    "</svg>"
+)
 
 # Minutes ago, so "last project" and the thread order are fixed: storefront is the most recent project.
 PROJECTS = [
-    {"id": "p-store", "title": "acme-storefront", "minutes": 2, "colour": "#FF6B35"},
-    {"id": "p-pay", "title": "payments-api", "minutes": 30, "colour": "#2E86DE"},
-    {"id": "p-ios", "title": "ios-app", "minutes": 300, "colour": "#10AC84"},
+    {"id": "p-store", "title": "acme-storefront", "minutes": 2, "logo": STOREFRONT},
+    {"id": "p-pay", "title": "payments-api", "minutes": 30, "logo": PAYMENTS},
+    {"id": "p-ios", "title": "ios-app", "minutes": 300, "logo": IOS_APP},
+    {"id": "p-skills", "title": "skills", "minutes": 420, "logo": SHERIFF_STAR},
+    {"id": "p-data", "title": "data-pipeline", "minutes": 720, "logo": DATA_PIPELINE},
 ]
 THREADS = [
     ("t-checkout", "p-store", "Fix flaky checkout test", "running", False, False, 2, OPUS),
     ("t-refunds", "p-pay", "Add partial refunds", "running", True, False, 30, FABLE),
-    ("t-crash", "p-ios", "Crash on launch in iOS 27", "failed", False, False, 300, OPUS),
+    ("t-crash", "p-ios", "Crash on launch in iOS 27", "failed", False, False, 300, CODEX),
     ("t-copy", "p-store", "Rewrite the pricing page copy", "completed", False, False, 45, SONNET),
     ("t-deps", "p-pay", "Upgrade the Stripe SDK", "completed", False, True, 600, OPUS),
-    ("t-coffee", "scratch", "Best espresso grinder under $300", "completed", False, True, 900, OPUS),
+    ("t-skill", "p-skills", "Write a skill for release notes", "running", False, False, 420, FABLE),
+    ("t-review", "p-skills", "Tighten the review skill's rules", "completed", False, False, 1500, OPUS),
+    ("t-dbt", "p-data", "Speed up the nightly dbt run", "completed", False, False, 720, CURSOR),
+    ("t-backfill", "p-data", "Backfill November events", "completed", False, False, 2000, OPENCODE),
+    ("t-coffee", "scratch", "Best espresso grinder under $300", "completed", False, True, 900, ANTIGRAVITY),
 ]
 REPOS = ["kubernetes-charts", "design-system"]
 PULL_REQUESTS = {
@@ -38,18 +82,53 @@ PULL_REQUESTS = {
         {"number": 41, "url": "https://github.com/acme/payments-api/pull/41", "state": "open"},
         {"number": 42, "url": "https://github.com/acme/payments-api/pull/42", "state": "closed"},
     ],
+    "t-review": [{"number": 131, "url": "https://github.com/sherifabdlnaby/skills/pull/131", "state": "merged"}],
+    "t-dbt": [{"number": 18, "url": "https://github.com/acme/data-pipeline/pull/18", "state": "open"}],
 }
 MESSAGES = [
     ("t-checkout", "Why does checkout fail on CI?"),
     ("t-checkout", "The test waits for a fixed 2s timeout. I replaced it with a wait for the order event."),
     ("t-refunds", "Refunds over the order total now fail with a clear error."),
 ]
-LOGO = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'
-    '<rect width="128" height="128" rx="28" fill="{colour}"/>'
-    '<text x="64" y="86" font-family="Helvetica" font-size="64" font-weight="bold" fill="#fff" text-anchor="middle">{letter}</text>'
-    "</svg>"
-)
+CONVERSATIONS = {
+    "t-checkout": [
+        ("user", "Checkout is flaky again."),
+        ("assistant", "I'll look at the CI logs."),
+        ("user", "Why does checkout fail on CI?"),
+        ("assistant", "The test waits for a **fixed 2s timeout**. I replaced it with a wait for the order event."),
+    ],
+    "t-refunds": [
+        ("user", "Add partial refunds to the refunds endpoint."),
+        ("assistant", "Done. `POST /refunds` takes an `amount`. Refunds over the order total now fail with a clear error."),
+        ("assistant", "Should a partial refund also restock the items? **I need your answer before I continue.**"),
+    ],
+    "t-crash": [
+        ("user", "The app crashes on launch on iOS 27."),
+        ("assistant", "The crash is in `AppDelegate`: a force unwrap of the old keychain API. The build failed after my fix; see the log."),
+    ],
+    "t-copy": [
+        ("user", "Rewrite the pricing page copy. Shorter, plain words."),
+        ("assistant", "I cut the page from 410 to 180 words and replaced the feature grid with three plans."),
+    ],
+    "t-skill": [
+        ("user", "Write a skill that drafts release notes from the merged PRs since the last tag."),
+        ("assistant", "I read `gh release create --generate-notes` and the git skill's rules for PR titles."),
+        ("assistant", "The skill groups PRs by their **conventional commit type** and drops `chore` and `ci`. Writing the tests now."),
+    ],
+    "t-review": [
+        ("user", "The review skill lets tautological tests through. Tighten it."),
+        ("assistant", "I added a rule with two examples, and an eval that fails on the old wording. PR #131 is merged."),
+    ],
+    "t-dbt": [
+        ("user", "The nightly dbt run takes 47 minutes. Make it faster."),
+        ("assistant", "Three models rebuilt full tables every night. I made them **incremental** on `event_date`."),
+        ("assistant", "The run now takes 12 minutes. PR #18 has the before and after timings."),
+    ],
+    "t-backfill": [
+        ("user", "Backfill the November events from the S3 archive."),
+        ("assistant", "I loaded all 30 days. The row counts match the archive, and the daily report is up to date."),
+    ],
+}
 
 FAKE_T3 = r'''#!/usr/bin/env python3
 """Fake `t3`: serves thread lists from the demo's threads.json, logs every other call to its t3.log."""
@@ -68,12 +147,9 @@ if fail:
     print(fail, file=sys.stderr)
     sys.exit(1)
 if args[:2] == ["thread", "show"]:
-    print(json.dumps({"thread": {}, "messages": [
-        {"role": "user", "text": "Checkout is flaky again."},
-        {"role": "assistant", "text": "I'll look at the CI logs."},
-        {"role": "user", "text": "Why does checkout fail on CI?"},
-        {"role": "assistant", "text": "The test waits for a **fixed 2s timeout**. I replaced it with a wait for the order event."},
-    ], "error": None}))
+    conversations = json.loads((demo / "conversations.json").read_text())
+    messages = conversations.get(args[-1], conversations["t-checkout"])
+    print(json.dumps({"thread": {}, "messages": [{"role": r, "text": t} for r, t in messages], "error": None}))
 elif args[:2] in (["thread", "start"], ["thread", "send"]):
     print(json.dumps({"threadId": "demo:new-thread", "runId": "run:demo"}))
 '''
@@ -92,7 +168,7 @@ def executable(path, text):
 
 def make_demo(root):
     """Builds the demo in root and returns the environment that points the workflow scripts at it."""
-    root = Path(root)
+    root = Path(root).resolve()
     home, repos, bin_dir, cache = root / "t3-home", root / "code", root / "bin", root / "cache"
     for d in (home / "userdata", home / "scratch", repos, bin_dir, cache):
         d.mkdir(parents=True, exist_ok=True)
@@ -104,7 +180,7 @@ def make_demo(root):
     for project in PROJECTS:
         logo = Path(roots[project["id"]]) / "assets" / "logo.svg"
         logo.parent.mkdir(exist_ok=True)
-        logo.write_text(LOGO.format(colour=project["colour"], letter=project["title"][0].upper()))
+        logo.write_text(project["logo"])
     for name in REPOS:
         (repos / name / ".git").mkdir(parents=True, exist_ok=True)
     git = ["git", "-C", roots["p-pay"]]
@@ -141,6 +217,7 @@ def make_demo(root):
             "pullRequests": PULL_REQUESTS.get(tid, []),
         })
     (root / "threads.json").write_text(json.dumps(threads))
+    (root / "conversations.json").write_text(json.dumps(CONVERSATIONS))
 
     (home / "userdata" / "settings.json").write_text(json.dumps({
         "defaultModelSelection": OPUS,
@@ -164,7 +241,6 @@ def make_demo(root):
         "alfred_workflow_cache": str(cache),
         "alfred_workflow_bundleid": "com.sherifabdlnaby.t3-thread",
         "repo_roots": str(repos),
-        "notifications": "1",
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
     }
 

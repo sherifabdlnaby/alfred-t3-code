@@ -11,13 +11,13 @@ const WINDOW_REOPEN_GUARD_SECONDS = 2;
 
 function run(argv) {
   const query = (argv[0] || "").trim();
-  if (setting("mode", "bar") === "window") {
+  if (setting("mode", "window") === "window") {
     // The trigger closes a window that is open, so the keystrokes typed before Alfred's bar closes must not repeat it.
     const opened = `${cacheDir()}/window-opened`;
     if (!$.NSFileManager.defaultManager.fileExistsAtPath(opened) || ageSeconds(opened) > WINDOW_REOPEN_GUARD_SECONDS) {
       app.doShellScript(`mkdir -p ${shellQuote(cacheDir())}; touch ${shellQuote(opened)}; (action=window ./run.sh ${shellQuote(query)} >/dev/null 2>&1 &)`);
     }
-    return output([{ title: "Opening the T3 Code window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
+    return output([{ title: "Opening the Alfred Window", subtitle: "↩ opens it if it does not open on its own", arg: query, variables: { action: "window" } }]);
   }
   let projects, threads, folders, models;
   try {
@@ -78,9 +78,14 @@ function run(argv) {
     return output([{ title: "No T3 Code projects yet", subtitle: how, valid: false }]);
   }
   return output([
-    { ...projectRow(lastProject(projects), msg, models, true), autocomplete: query ? `${query} @` : "@" },
+    { ...projectRow(lastProject(projects), msg, models, true), autocomplete: afterKeyword(query ? `${query} @` : "@") },
     ...threads.slice(0, setting("threads_shown", 15)).map((t) => threadRow(t, msg, models)),
   ]);
+}
+
+// Alfred writes an autocomplete right after the keyword, and the keyword takes no space of its own.
+function afterKeyword(text) {
+  return ` ${text}`;
 }
 
 function describe(verb, msg, label) {
@@ -95,14 +100,14 @@ function projectRow(p, msg, models, isDefault = false) {
     subtitle: valid ? describe(verb, msg, label) : empty,
     arg: msg.text,
     valid,
-    variables: { action: "start", project: p.root, project_title: p.title, ...run, ...extra },
+    variables: { action: "start", project: p.root, ...run, ...extra },
   });
   const verb = isDefault ? `Start in ${name}` : "New thread here";
   const empty = isDefault ? `In ${name} · ⇥ other projects` : "New thread here";
   return {
     title: isDefault ? "New thread" : name,
     icon: { path: p.icon },
-    autocomplete: `${msg.rest} @${p.folder}`.trimStart(),
+    autocomplete: afterKeyword(`${msg.rest} @${p.folder}`.trimStart()),
     ...row(verb, empty, {}),
     mods: {
       cmd: row(`${verb}, in a new worktree`, empty, { worktree: "1" }),
@@ -118,7 +123,7 @@ function folderRow(f, msg, models) {
     subtitle: valid ? describe(verb, msg, label) : `New project: add ${displayPath(f.root)} to T3 Code`,
     arg: msg.text,
     valid,
-    variables: { action: "start", project: f.root, project_title: f.folder, new_project: "1", ...run, ...extra },
+    variables: { action: "start", project: f.root, new_project: "1", ...run, ...extra },
   });
   return {
     title: f.folder,
@@ -141,7 +146,7 @@ function threadRow(t, msg, models) {
     icon: t.icon,
     arg: msg.text,
     valid,
-    autocomplete: `${key(t)} ${t.title}${SEPARATOR}${msg.rest}`,
+    autocomplete: afterKeyword(`${key(t)} ${t.title}${SEPARATOR}${msg.rest}`),
     variables: { ...sendVars(t), ...run },
     mods: {
       cmd: openRow(t),
@@ -190,7 +195,7 @@ function openRow(t) {
 }
 
 function sendVars(t) {
-  return { action: "send", thread: t.threadId, thread_title: t.title };
+  return { action: "send", thread: t.threadId };
 }
 
 const key = (t) => t.threadId.slice(-12);

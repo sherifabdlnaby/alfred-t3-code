@@ -122,13 +122,7 @@ function models(threads, projects) {
     if (instance.enabled !== false) drivers[id] = instance.driver || id;
   }
   const preferences = settings.providerModelPreferences || {};
-  const extra = setting("extra_models", "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.includes(":"))
-    .map((s) => ({ instanceId: s.slice(0, s.indexOf(":")), model: s.slice(s.indexOf(":") + 1) }));
   const known = [
-    ...extra,
     settings.defaultModelSelection,
     settings.fallbackModelSelection,
     ...Object.entries(preferences).flatMap(([instanceId, p]) => (p.modelOrder || []).map((model) => ({ instanceId, model }))),

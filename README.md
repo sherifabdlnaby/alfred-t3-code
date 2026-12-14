@@ -1,54 +1,123 @@
 # T3 Code Alfred Workflow
 
-Start [T3 Code](https://t3.codes) threads and send them messages from Alfred.
+Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without leaving what you are doing.
+
+<p align="center">
+  <img src="docs/media/start.gif" width="760" alt="Alfred opens with ⌘Space and t3 is typed, which opens the Alfred Window. The message Add Apple Pay to checkout is typed, the right arrow moves to the projects, the down arrow picks ios-app, and Return starts the thread there.">
+</p>
+
+<table>
+  <tr>
+    <th width="33%">Reply to a thread</th>
+    <th width="33%">Search with <code>?words</code></th>
+    <th width="33%">Alfred's bar</th>
+  </tr>
+  <tr>
+    <td><img width="100%" src="docs/media/reply.gif" alt="The Alfred Window: the thread Add partial refunds, which needs an answer, comes first. Down selects it and shows its question. The answer Yes, restock them is typed and Return sends it to the thread."></td>
+    <td><img width="100%" src="docs/media/search.gif" alt="The Alfred Window: ?timeout is typed and finds Fix flaky checkout test, whose messages mention a fixed 2s timeout."></td>
+    <td><img width="100%" src="docs/media/bar.gif" alt="Alfred opens with ⌘Space. t3 and the message Speed up image uploads are typed, Tab opens the project list, the down arrow picks skills, and Return starts the thread there."></td>
+  </tr>
+</table>
+
+> [!NOTE]
+> The workflow talks to T3 Code on this Mac only. Threads in a remote environment (a linked machine) do not show, and you can't start threads there yet.
 
 ## Install
 
-Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file. T3 Code must be running. The workflow uses T3 Code's `t3` command at `~/.local/bin/t3`; if yours is somewhere else, set **t3 command** in Configure Workflow.
+You need Alfred 6 with the Powerpack.
 
-Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
+1. Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file.
+2. Keep T3 Code running. The workflow uses its `t3` command at `~/.local/bin/t3`; if yours is somewhere else, set **t3 command** in Configure Workflow.
+
+Tested with T3 Code `0.1.16` and Alfred `6.0.6`.
 
 ## Use
 
-`t3 <message>` shows a **New thread** row for your last project, then your threads: the ones waiting on you first, then open ones.
+Type `t3` and a message.
+
+- <kbd>↩</kbd> starts a thread with the message in your last project.
+- Threads are sorted by what needs input first. Pick one and <kbd>↩</kbd> sends the message to it.
+- <kbd>⌘</kbd><kbd>↩</kbd> in the window, or <kbd>⌥</kbd><kbd>↩</kbd> in the bar, also opens the thread in T3 Code.
+- `@name` finds a project, thread or repo. `?words` searches what threads said.
+
+<details>
+<summary><b>Alfred Window or Alfred's bar</b></summary>
+
+<br>
+
+**Configure Workflow** sets **Mode**. The default, **Alfred Window (Alfred 6 UI)**, opens a window with your threads on the left. On the right, a thread shows its status, model, pull request and latest messages; New thread shows your projects.
+
+<p align="center">
+  <img src="docs/media/window.png" width="680" alt="The Alfred Window with a thread selected: its status, model and pull request, then its latest messages.">
+</p>
+
+**Alfred's bar** lists the same threads and projects in Alfred's results.
+
+</details>
+
+<details>
+<summary><b>Keys in the window</b></summary>
+
+<br>
+
+The footer shows the keys for the selected row.
 
 | Key | On New thread | On a thread |
 | --- | --- | --- |
-| `↩` | Start a thread with the message | Send the message |
-| `⌘↩` | Start it in a new git worktree | Open the thread in T3 Code |
-| `⌥↩` | Start it and open it | Send and open the thread |
-| `⌃↩` | | Open the thread's pull request |
-| `⇥` | List your projects, then your threads. `⇥` again on a project lists its threads. | |
+| <kbd>↩</kbd> | Start a thread with the message | Send the message |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Start it and open it | Send and open the thread. With no message, open the thread. |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↩</kbd> | Start it in a new git worktree | |
+| <kbd>⌘</kbd><kbd>P</kbd> | | Open the thread's pull request |
 
-With **Mode** set to **T3 Code window** in Configure Workflow, `t3` opens a window instead: a message box and the same list. On the right, a thread shows its status, model, pull request and latest messages. New thread shows your projects, and a project or repo row shows its name and folder. The window has its own keys, and its footer shows the keys for the selected row:
+On New thread, <kbd>→</kbd> moves to your projects on the right: <kbd>↑</kbd> <kbd>↓</kbd> pick one, and <kbd>↩</kbd> starts the thread there. <kbd>←</kbd> goes back to the threads.
+
+</details>
+
+<details>
+<summary><b>Keys in Alfred's bar</b></summary>
+
+<br>
 
 | Key | On New thread | On a thread |
 | --- | --- | --- |
-| `↩` | Start a thread with the message | Send the message |
-| `⌘↩` | Start it and open it | Send and open the thread. With no message, open the thread. |
-| `⇧⌘↩` | Start it in a new git worktree | |
-| `⌘P` | | Open the thread's pull request |
+| <kbd>↩</kbd> | Start a thread with the message | Send the message |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Start it in a new git worktree | Open the thread in T3 Code |
+| <kbd>⌥</kbd><kbd>↩</kbd> | Start it and open it | Send and open the thread |
+| <kbd>⌃</kbd><kbd>↩</kbd> | | Open the thread's pull request |
+| <kbd>⇥</kbd> | List your projects, then your threads. <kbd>⇥</kbd> again on a project lists its threads. | |
 
-On New thread, `→` moves to your projects on the right: `↑` `↓` pick one, and `↩` starts the thread there. `←` goes back to the threads.
+</details>
 
-Start with `?words` to find the threads whose messages contain `words`.
+<details>
+<summary><b>Model, effort and search in a message</b></summary>
 
-You can add these to a message:
+<br>
 
 | Write | What it does |
 | --- | --- |
 | `@name` | Lists every project, thread and repo with `name` in its name. Picking a repo that is not in T3 Code adds it. |
+| `?words` | Finds the threads whose messages contain `words`. |
 | `!sonnet`, `!opus` | Picks the newest model with that name, or an exact model id. |
 | `!low` … `!max` | Sets the effort. |
 | `!fast` | Turns on fast mode. |
 
 Effort and fast mode with no model keep the thread's model, or the project's default for a new thread. On a thread, a model token changes its model before the message goes out.
 
-## Settings
+</details>
 
-**Configure Workflow** in Alfred Preferences sets the keyword, the mode (Alfred's bar or the window), how many threads to show, the folders to search for repos, and extra model ids for `!name`. It also turns off the parts you don't use: threads, repo search, and notifications.
+<details>
+<summary><b>Settings</b></summary>
 
-## Development
+<br>
+
+**Configure Workflow** in Alfred Preferences sets the keyword, the mode, how many threads to show, and the folders to search for repos. It also turns off the parts you don't use: threads and repo search.
+
+</details>
+
+<details>
+<summary><b>Development</b></summary>
+
+<br>
 
 Install [mise](https://mise.jdx.dev), then run `mise run setup` once. It installs the tools and the git hooks.
 
@@ -57,11 +126,13 @@ Install [mise](https://mise.jdx.dev), then run `mise run setup` once. It install
 | `mise run check` | Lint and format. Add `--fix` to fix. |
 | `mise run test` | Test against made-up T3 Code data, never your own. |
 | `mise run bench` | Time each step, with and without the cache. |
-| `mise run demo:on` | Show the made-up data in Alfred, for screenshots. `demo:off` undoes it. |
+| `mise run demo:on` | Show the made-up data in Alfred. `demo:off` undoes it. |
 | `mise run build` | Build the `.alfredworkflow`. |
 | `mise run clean` | Remove `build/`. |
 
 To work on the installed workflow, link `src/` into Alfred's workflows folder in place of the installed copy. After a T3 Code update, run `/retest` in Claude Code from this repo to test against it and update the versions above. Each PR needs a release label (`major`, `minor`, `patch` or `skip-release`); merging it to `main` releases it. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+</details>
 
 ## License
 

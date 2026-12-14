@@ -150,6 +150,21 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>window</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>A1B2C3D4-0005-4000-8000-000000000005</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>launchmode</key>
 				<integer>0</integer>
 				<key>path</key>
@@ -164,26 +179,15 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>availableviaurlhandler</key>
-				<false/>
-				<key>triggerid</key>
-				<string>window</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.trigger.external</string>
-			<key>uid</key>
-			<string>A1B2C3D4-0005-4000-8000-000000000005</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
 	</array>
 	<key>readme</key>
 	<string>## Usage
 
-Start a T3 Code thread, or send a message to one, with the `t3` keyword.
+Start a T3 Code thread, or send a message to one, with the `t3` keyword. It opens the Alfred Window: a message box, your threads, and on the right the selected thread's details and latest messages, or your projects. The window's footer shows its keys.
+
+Add `@name` to find any project, thread or repo, start with `?` to search what threads said, and `!sonnet` or `!high` to pick the model and effort.
+
+Set **Mode** to **Alfred's bar** in **Configure Workflow** to use Alfred's bar instead:
 
 * &lt;kbd&gt;↩&lt;/kbd&gt; Start a thread in the last project, or send to the selected thread.
 * &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Start the thread in a new git worktree, or open the selected thread in T3 Code.
@@ -191,11 +195,9 @@ Start a T3 Code thread, or send a message to one, with the `t3` keyword.
 * &lt;kbd&gt;⌃&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; Open the selected thread's pull request.
 * &lt;kbd&gt;⇥&lt;/kbd&gt; List your projects, then your threads. Press it again on a project to see its threads.
 
-Add `@name` to find any project, thread or repo, start with `?` to search what threads said, and `!sonnet` or `!high` to pick the model and effort.
+**Configure Workflow** also sets the keyword, the folders to search for repos, and turns off threads or repo search.
 
-Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window instead: a message box, your threads, and on the right the selected thread's details and latest messages, or your projects. The window's footer shows its keys.
-
-**Configure Workflow** also sets the keyword, the folders to search for repos, and turns off threads, repo search or notifications.</string>
+The workflow works with T3 Code on this Mac only, not with remote environments.</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1B2C3D4-0001-4000-8000-000000000001</key>
@@ -222,9 +224,9 @@ Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window in
 		<key>A1B2C3D4-0005-4000-8000-000000000005</key>
 		<dict>
 			<key>xpos</key>
-			<real>50.0</real>
+			<real>70.0</real>
 			<key>ypos</key>
-			<real>350.0</real>
+			<real>200.0</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -254,16 +256,16 @@ Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window in
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<string>bar</string>
+				<string>window</string>
 				<key>pairs</key>
 				<array>
 					<array>
-						<string>Alfred's bar</string>
-						<string>bar</string>
+						<string>Alfred Window (Alfred 6 UI)</string>
+						<string>window</string>
 					</array>
 					<array>
-						<string>T3 Code window</string>
-						<string>window</string>
+						<string>Alfred's bar</string>
+						<string>bar</string>
 					</array>
 				</array>
 			</dict>
@@ -355,46 +357,6 @@ Set **Mode** to **T3 Code window** in **Configure Workflow** to open a window in
 			<string>textfield</string>
 			<key>variable</key>
 			<string>repo_roots</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<string></string>
-				<key>placeholder</key>
-				<string>opencode:openai/gpt-6-sol-fast</string>
-				<key>required</key>
-				<false/>
-				<key>trim</key>
-				<true/>
-			</dict>
-			<key>description</key>
-			<string>Comma-separated provider:model ids that !name can pick, for models no thread has used yet.</string>
-			<key>label</key>
-			<string>Extra models</string>
-			<key>type</key>
-			<string>textfield</string>
-			<key>variable</key>
-			<string>extra_models</string>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>default</key>
-				<true/>
-				<key>required</key>
-				<false/>
-				<key>text</key>
-				<string>Notify when a thread starts or a message is sent</string>
-			</dict>
-			<key>description</key>
-			<string>Errors always notify.</string>
-			<key>label</key>
-			<string>Notifications</string>
-			<key>type</key>
-			<string>checkbox</string>
-			<key>variable</key>
-			<string>notifications</string>
 		</dict>
 		<dict>
 			<key>config</key>

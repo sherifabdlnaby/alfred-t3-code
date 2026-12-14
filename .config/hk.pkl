@@ -40,7 +40,8 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["trailing_whitespace"] = Builtins.trailing_whitespace
   ["mixed_line_ending"] = Builtins.mixed_line_ending
   ["byte_order_marker"] = Builtins.byte_order_marker
-  ["check_added_large_files"] = Builtins.check_added_large_files
+  // The README GIFs are over the 500 KB limit; record them small instead of adding more.
+  ["check_added_large_files"] = (Builtins.check_added_large_files) { exclude = List("docs/media/**") }
   ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
   ["check_case_conflict"] = Builtins.check_case_conflict
   ["check_merge_conflict"] = Builtins.check_merge_conflict

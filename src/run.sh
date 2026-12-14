@@ -7,11 +7,6 @@ t3="${T3_BIN:-$HOME/.local/bin/t3}"
 t3="${t3/#\~/$HOME}"
 [[ -n $T3CODE_HOME ]] && export T3CODE_HOME="${T3CODE_HOME/#\~/$HOME}"
 
-notify() {
-  [[ $notifications == 0 ]] && return
-  osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "$2"
-}
-
 # Shows t3's own reason when there is one, else the hint in $3, and prints it as the last line of stderr for the window.
 # A usage error puts the reason under an ERROR heading; other errors are one line.
 fail() {
@@ -51,7 +46,6 @@ case $action in
     out=$("$t3" thread start "${args[@]}" -- "$project" "$1" 2>"$start_stderr") ||
       fail "Can't start the thread" "$(<"$start_stderr")" "Check that T3 Code is running, then try again."
     thread=$(printf '%s' "$out" | plutil -extract threadId raw -o - -)
-    title="Thread started in $project_title"
     ;;
   send)
     if ((${#model_args[@]})); then
@@ -60,7 +54,6 @@ case $action in
     fi
     out=$("$t3" thread send --json -- "$thread" "$1" 2>&1) ||
       fail "Can't send the message" "$out" "Check that T3 Code is running, then try again."
-    title="Sent to $thread_title"
     ;;
   open)
     open_thread "$thread"
@@ -78,8 +71,4 @@ esac
 
 ("$(dirname "$0")/data.js" refresh >/dev/null 2>&1 &)
 
-if [[ -n $open ]]; then
-  open_thread "$thread"
-else
-  notify "$title" "$1"
-fi
+[[ -z $open ]] || open_thread "$thread"

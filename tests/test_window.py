@@ -1,4 +1,4 @@
-"""The T3 Code window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
+"""The Alfred Window's scripts (src/t3.alfredui/scripts): the thread list, the projects list, the footer, and Enter."""
 
 import json
 import unittest
@@ -42,7 +42,7 @@ class List(DemoCase):
 
     def test_a_thread_with_an_open_pull_request_shows_a_green_icon(self):
         rows = {r["title.text"]: r for r in self.rows("", "")}
-        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "systemGreenColor")
+        self.assertEqual(rows["Add partial refunds"]["prIcon.contenttintcolour"], "#6EE7B7")
         self.assertNotIn("PR", rows["Add partial refunds"]["subtitle.text"])
         self.assertTrue(rows["Crash on launch in iOS 27"]["prIcon.hidden"])
 
@@ -53,7 +53,9 @@ class Projects(DemoCase):
 
     def test_the_projects_list_shows_every_project_with_none_selected(self):
         projects = ids(self.window("projects.js", "load"))["projects"]["data"]
-        self.assertEqual([r["title.text"] for r in projects["src"]], ["acme-storefront", "payments-api", "ios-app", "No project"])
+        self.assertEqual([r["title.text"] for r in projects["src"]], [
+            "acme-storefront", "payments-api", "ios-app", "skills", "data-pipeline", "No project",
+        ])
         self.assertEqual(projects["select"], "")
 
     def test_right_arrow_on_new_thread_moves_to_the_projects(self):
@@ -96,7 +98,16 @@ class Side(DemoCase):
         self.assertTrue(update["detailStatus"]["text"].startswith("Awaiting Input"))
         self.assertEqual(update["detailModel"]["text"], "fable-5-2")
         self.assertEqual(update["detailPr"]["text"], "#41 open")
-        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "systemGreenColor")
+        self.assertEqual(update["detailPrIcon"]["contenttintcolour"], "#6EE7B7")
+
+    def test_a_thread_shows_its_provider_logo(self):
+        icon = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))["detailModelIcon"]
+        self.assertTrue(icon["image"]["src"].endswith("/providers/codex.png"))
+
+    def test_a_provider_with_no_logo_shows_a_generic_icon(self):
+        ref = json.loads(self.refs()["Crash on launch in iOS 27"]) | {"driver": "someNewAgent"}
+        icon = ids(self.window("preview.js", json.dumps(ref), "list"))["detailModelIcon"]
+        self.assertEqual(icon["image"], {"type": "symbol", "src": "cpu"})
 
     def test_a_thread_with_no_pull_request_hides_it(self):
         update = ids(self.window("preview.js", self.refs()["Crash on launch in iOS 27"], "list"))
@@ -129,7 +140,7 @@ class Side(DemoCase):
 
     def test_a_thread_shows_its_saved_messages_and_updates_them_in_the_background(self):
         self.build_snapshot()
-        thread = json.loads(self.snapshot.read_text())["threads"][0]
+        thread = next(t for t in json.loads(self.snapshot.read_text())["threads"] if t["threadId"] == "t-checkout")
         ref = json.loads(self.refs()[thread["title"]])
         loads = self.preview_loads()
         self.window("preview.js", json.dumps({**ref, "updatedAt": thread["updatedAt"]}), "list")

@@ -263,6 +263,9 @@
                 "init": {
                   "cell.background": null,
                   "title.colour": "labelColor",
+                  "subtitle.colour": "#00000000"
+                },
+                "hover": {
                   "subtitle.colour": "secondaryLabelColor"
                 },
                 "selected": {

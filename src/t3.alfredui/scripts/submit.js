@@ -35,12 +35,11 @@ function run(argv) {
 
   let env;
   if (ref.kind === "thread") {
-    env = { action: "send", thread: ref.thread, thread_title: ref.title };
+    env = { action: "send", thread: ref.thread };
   } else {
     env = {
       action: "start",
       project: ref.project,
-      project_title: ref.title,
       new_project: ref.kind === "folder" ? "1" : "",
       worktree: mode === "worktree" ? "1" : "",
     };
@@ -52,7 +51,7 @@ function run(argv) {
       : data.projects.find((p) => p.root === ref.project)?.modelSelection;
   const { run } = runFor(msg, base || data.models.default, data.models);
   if ((msg.effort || msg.fast) && !run.model) return notice("Add a !model token. There is no model to set the effort or fast mode on.", composer);
-  Object.assign(env, run, { notifications: "0", in_window: "1" });
+  Object.assign(env, run, { in_window: "1" });
 
   try {
     runSh(env, msg.text);

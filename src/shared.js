@@ -188,22 +188,23 @@ function modelName(selection) {
   return selection.model.split("/").pop().replace(/^claude-/, "");
 }
 
+// T3 Code's sidebar colours for its dark theme (Tailwind's 300 shades).
 function statusStyle(key) {
   return {
-    new: { symbol: "plus.circle.fill", tint: "systemPurpleColor" },
-    waiting: { symbol: "exclamationmark.bubble.fill", tint: "systemOrangeColor" },
-    running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "systemBlueColor" },
-    failed: { symbol: "xmark.octagon.fill", tint: "systemRedColor" },
-    done: { symbol: "checkmark.circle.fill", tint: "systemGreenColor" },
+    new: { symbol: "plus.circle.fill", tint: "#C4B5FD" },
+    waiting: { symbol: "exclamationmark.bubble.fill", tint: "#A5B4FC" },
+    running: { symbol: "arrow.triangle.2.circlepath.circle.fill", tint: "#7DD3FC" },
+    failed: { symbol: "xmark.octagon.fill", tint: "#FCA5A5" },
+    done: { symbol: "checkmark.circle.fill", tint: "#6EE7B7" },
     settled: { symbol: "checkmark.circle", tint: "tertiaryLabelColor" },
   }[key];
 }
 
 function pullRequestStyle(state) {
   return {
-    open: { symbol: "arrow.triangle.pull", tint: "systemGreenColor" },
-    merged: { symbol: "arrow.triangle.merge", tint: "systemPurpleColor" },
-    closed: { symbol: "arrow.triangle.pull", tint: "systemRedColor" },
+    open: { symbol: "arrow.triangle.pull", tint: "#6EE7B7" },
+    merged: { symbol: "arrow.triangle.merge", tint: "#C4B5FD" },
+    closed: { symbol: "arrow.triangle.pull", tint: "#FCA5A5" },
   }[state];
 }
 

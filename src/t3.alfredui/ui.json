@@ -16,14 +16,6 @@
       "src": "variable",
       "scriptenv": true
     },
-    "notifications": {
-      "src": "variable",
-      "scriptenv": true
-    },
-    "extra_models": {
-      "src": "variable",
-      "scriptenv": true
-    },
     "T3CODE_HOME": {
       "src": "variable",
       "scriptenv": true
