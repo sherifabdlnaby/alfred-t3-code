@@ -3,17 +3,15 @@
 Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without leaving what you are doing.
 
 <p align="center">
-  <img src="docs/media/start.gif" width="760" alt="Alfred opens with ⌘Space and t3 is typed, which opens the Alfred Window. The message Add Apple Pay to checkout is typed, the right arrow moves to the projects, the down arrow picks ios-app, and Return starts the thread there.">
+  <img src="docs/media/hero.gif" width="760" alt="Alfred opens with ⌘Space and t3 is typed, which opens the Alfred Window. The message Add Apple Pay to checkout is typed, the right arrow moves to the projects, the down arrow picks ios-app, and Return starts the thread there. Then the down arrow selects Add partial refunds, the thread that needs an answer, the answer Yes, restock them is typed, and Return sends it.">
 </p>
 
 <table>
   <tr>
-    <th width="33%">Reply to a thread</th>
-    <th width="33%">Search with <code>?words</code></th>
-    <th width="33%">Alfred's bar</th>
+    <th width="50%">Search with <code>?words</code></th>
+    <th width="50%">Alfred's bar</th>
   </tr>
   <tr>
-    <td><img width="100%" src="docs/media/reply.gif" alt="The Alfred Window: the thread Add partial refunds, which needs an answer, comes first. Down selects it and shows its question. The answer Yes, restock them is typed and Return sends it to the thread."></td>
     <td><img width="100%" src="docs/media/search.gif" alt="The Alfred Window: ?timeout is typed and finds Fix flaky checkout test, whose messages mention a fixed 2s timeout."></td>
     <td><img width="100%" src="docs/media/bar.gif" alt="Alfred opens with ⌘Space. t3 and the message Speed up image uploads are typed, Tab opens the project list, the down arrow picks skills, and Return starts the thread there."></td>
   </tr>
