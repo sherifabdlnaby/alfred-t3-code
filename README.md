@@ -6,6 +6,19 @@ Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without
   <img src="docs/media/start.gif" width="760" alt="Alfred opens with ⌘Space and t3 is typed, which opens the T3 Code window. The message Add Apple Pay to checkout is typed, the right arrow moves to the projects, the down arrow picks ios-app, and Return starts the thread there.">
 </p>
 
+<table>
+  <tr>
+    <th width="33%">Reply to a thread</th>
+    <th width="33%">Search with <code>?words</code></th>
+    <th width="33%">Alfred's bar</th>
+  </tr>
+  <tr>
+    <td><img width="100%" src="docs/media/reply.gif" alt="The T3 Code window: the thread Add partial refunds, which needs an answer, comes first. Down selects it and shows its question. The answer Yes, restock them is typed and Return sends it to the thread."></td>
+    <td><img width="100%" src="docs/media/search.gif" alt="The T3 Code window: ?timeout is typed and finds Fix flaky checkout test, whose messages mention a fixed 2s timeout."></td>
+    <td><img width="100%" src="docs/media/bar.gif" alt="Alfred opens with ⌘Space. t3 and the message Speed up image uploads are typed, Tab opens the project list, the down arrow picks skills, and Return starts the thread there."></td>
+  </tr>
+</table>
+
 > [!NOTE]
 > The workflow talks to T3 Code on this Mac only. Threads in a remote environment (a linked machine) do not show, and you can't start threads there yet.
 
@@ -27,24 +40,12 @@ Type `t3` and a message.
 - `⌥↩` in the bar, or `⌘↩` in the window, also opens the thread in T3 Code.
 - `@name` finds a project, thread or repo. `?words` searches what threads said.
 
-<p align="center">
-  <img src="docs/media/reply.gif" width="760" alt="The T3 Code window: the thread Add partial refunds, which needs an answer, comes first. Down selects it and shows its question. The answer Yes, restock them is typed and Return sends it to the thread.">
-</p>
-
-<p align="center">
-  <img src="docs/media/search.gif" width="760" alt="The T3 Code window: ?timeout is typed and finds Fix flaky checkout test, whose messages mention a fixed 2s timeout.">
-</p>
-
 <details>
 <summary><b>Alfred bar or a window</b></summary>
 
 <br>
 
-**Configure Workflow** sets **Mode**. The default is Alfred's bar:
-
-<p align="center">
-  <img src="docs/media/bar.gif" width="680" alt="Alfred opens with ⌘Space. t3 and the message Speed up image uploads are typed, Tab opens the project list, the down arrow picks skills, and Return starts the thread there.">
-</p>
+**Configure Workflow** sets **Mode**. The default is Alfred's bar.
 
 **T3 Code window** opens a window with your threads on the left. On the right, a thread shows its status, model, pull request and latest messages; New thread shows your projects.
 
