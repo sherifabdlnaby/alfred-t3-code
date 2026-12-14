@@ -29,7 +29,7 @@ You need Alfred 6 with the Powerpack.
 1. Download the [latest release](https://github.com/sherifabdlnaby/alfred-t3-code/releases/latest) and open the `.alfredworkflow` file.
 2. Keep T3 Code running. The workflow uses its `t3` command at `~/.local/bin/t3`; if yours is somewhere else, set **t3 command** in Configure Workflow.
 
-Tested with T3 Code 0.1.17-nightly.20261212.6120, Alfred 6.0.6 and macOS 27.2.1.
+Tested with T3 Code `0.1.16` and Alfred `6.0.6`.
 
 ## Use
 
