@@ -34,6 +34,7 @@ jobs:
       contents: read
     outputs:
       outcome: ${{ steps.check.outcome }}
+      sarif: ${{ steps.check.outputs.sarif }}
     env:
       MISE_LOCKED: '1'  # every install honors mise.lock, also lazy/task tools `mise run` installs later
       # Pretty colors in the CI!
@@ -79,37 +80,42 @@ jobs:
           if [ "$scope" = "pr" ]; then
             git remote set-head origin "$BASE_REF" >/dev/null 2>&1 || true
           fi
-          mise run check "--$scope" --github-annotations --sarif "$RUNNER_TEMP/hk.sarif" || {
+          rc=0
+          mise run check "--$scope" --github-annotations --sarif "$RUNNER_TEMP/hk.sarif" || rc=$?
+          [ -s "$RUNNER_TEMP/hk.sarif" ] && echo "sarif=1" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -ne 0 ]; then
             echo "::error::Lint & format failed on $REF_NAME — fix locally with 'mise run check --fix --$scope', then push. ('mise run setup' installs the pre-commit hook so this happens on every commit.)"
             exit 1
-          }
+          fi
       - name: Keep the SARIF for the sarif job
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.check.outputs.sarif == '1' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: hk-sarif
           path: ${{ runner.temp }}/hk.sarif
-          if-no-files-found: ignore
           retention-days: 1
   # Sends the check's findings to Code Scanning. A separate job, so the job that runs PR code keeps a read-only token.
   sarif:
     name: sarif
     needs: check
-    # A fork PR gets a read-only token, so the upload would fail.
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # Fork PRs get a read-only token, so they keep only the annotations.
+    if: ${{ !cancelled() && needs.check.outputs.sarif == '1' && !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       security-events: write
+
     steps:
-      - name: Download SARIF
+      - name: Download findings
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: hk-sarif
+          path: ${{ runner.temp }}
+
       - name: Upload to Code Scanning
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
-          sarif_file: hk.sarif
+          sarif_file: ${{ runner.temp }}/hk.sarif
           category: hk
   # Smoke-test the packaged artifact on every PR / schedule so a broken build cannot merge.
   build:
