@@ -4,13 +4,13 @@
 
 This project uses [**mise**](https://mise.jdx.dev) to pin tools, expose tasks, and wire git hooks. `mise.toml` is the source of truth. Don't install tools by hand or add ad-hoc scripts; add a mise tool or task instead.
 
-**Setup** (once, and per new worktree): `mise run setup`.
+**Setup** (once, and per new worktree): `mise run setup`. It also checks the prerequisites mise cannot install (`[doctor.checks]` in `mise.toml`; `mise doctor project` runs them alone). When the shell says the setup is stale, run it again.
 
 Run `mise run check` and `mise run test` before you call work done. The README's Development section describes the tasks; `mise tasks` lists them and `mise run <task> --help` shows a task's flags. Prefer `mise run <task>` over calling the tool directly, so local, hooks, and CI stay in sync.
 
 ## Git hooks (hk)
 
-`mise run setup` installs the hooks (on Git 2.54+ they live in git config, so an empty `.git/hooks/` does not mean no hooks). Commits run the [hk](https://hk.jdx.dev) commit gates on staged files, and a push runs the push gates; CI runs both as `mise run check`, so a green commit is not yet a green CI. Fix failures with `mise run check --fix`. For a shorter loop, target steps with `mise run check --step <name>` or skip them with `--skip-step <name>`. Don't disable steps or skip hooks to push a commit through.
+`mise run setup` installs the hooks (on Git 2.54+ they live in git config, so an empty `.git/hooks/` does not mean no hooks). Commits run the [hk](https://hk.jdx.dev) commit gates on staged files, and a push runs the push gates, the tests and a secret scan of the pushed commits; CI runs the gates as `mise run check`, so a green commit is not yet a green CI. Fix failures with `mise run check --fix`. For a shorter loop, target steps with `mise run check --step <name>` or skip them with `--skip-step <name>`. Don't disable steps or skip hooks to push a commit through.
 
 ## Releases
 
@@ -31,6 +31,8 @@ Merging to `main` with a bump label (`major` / `minor` / `patch`) tags, builds t
 Where the setup lives:
 
 - **`mise.toml`**: the source of truth for `[tools]`, `[tasks]`, `[env]`/`[vars]`, `[settings]`, `[hooks]`, and prerequisite `[doctor.checks]`.
+- **`mise fmt`** after each edit of `mise.toml`: the `mise` lint step fails on an unformatted file.
 - **`mise.lock`**: resolved versions plus checksums for every platform. Commit it; regenerate with `mise lock` after a `[tools]` change.
-- **`.config/mise/`**: project-local state, like the gitignored setup stamp the `setup`/`enter` hooks read. File tasks (for logic longer than a few lines) live in `.config/mise/tasks/`.
-- **`.config/hk.pkl`**: the pre-commit and `check` pipeline (linters and formatters, in Pkl). Add or edit a lint step here, in the commit or push tier; linter configs live beside it in `.config/` (zizmor's stays at `.github/zizmor.yml`).
+- **`.config/mise/`**: project-local state, like the gitignored setup stamp that `setup` writes and the `enter` hook reads. File tasks (for logic longer than a few lines) live in `.config/mise/tasks/`. `.config/mise/tasks/shared.toml` holds the tasks that are the same in every repo (`mise.toml` links to it with `[task_config] includes`): do not edit it. A task of this repo goes in `mise.toml`, and it replaces a shared task of the same name.
+- **`[vars] setup_version`** in `mise.toml`: raise it when a setup step or a `[doctor.checks]` entry changes, so every checkout runs `mise run setup` again.
+- **`.config/hk.pkl`**: the pre-commit and `check` pipeline (linters and formatters, in Pkl). Add or edit a lint step here, in the commit or push tier; linter configs live beside it in `.config/`.

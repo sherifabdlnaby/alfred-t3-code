@@ -10,12 +10,12 @@ on:
     branches: [main]
   schedule:
     # Daily sweep so the default branch can't quietly rot.
-    - cron: "0 0 * * *"
+    - cron: '0 0 * * *'
   # Run manually — pick the scope: --all (whole tree) or --pr (this branch's diff vs the default branch).
   workflow_dispatch:
     inputs:
       scope:
-        description: "Files to check"
+        description: Files to check
         type: choice
         options: [all, pr]
         default: all
@@ -29,45 +29,48 @@ jobs:
     name: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Runs PR code, so read-only; `comment` does the writes.
     permissions:
       contents: read
-      pull-requests: write # sticky comment pointing the author at the fix command
+    outputs:
+      outcome: ${{ steps.check.outcome }}
+      sarif: ${{ steps.check.outputs.sarif }}
     env:
-      MISE_LOCKED: "1" # every install honors mise.lock, also lazy/task tools `mise run` installs later
+      MISE_LOCKED: '1'  # every install honors mise.lock, also lazy/task tools `mise run` installs later
       # Pretty colors in the CI!
-      CLICOLOR_FORCE: "1"
-      FORCE_COLOR: "1"
+      CLICOLOR_FORCE: '1'
+      FORCE_COLOR: '1'
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0 # full history so `check --pr` can diff against the default branch
+          fetch-depth: 0  # full history so `check --pr` can diff against the default branch
           persist-credentials: false
       # Cache downloads, not installs: `--locked` re-checks each download against mise.lock.
       - name: Cache mise downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/mise/downloads-cas
           key: mise-cas-${{ runner.os }}-${{ hashFiles('mise.lock') }}
           restore-keys: mise-cas-${{ runner.os }}-
       - name: Setup mise
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca  # v5.6.0
         with:
-          version: "2026.12.6" # pin mise itself, not just the action
+          version: 2026.12.14  # pin mise itself, not just the action
           install: true
-          cache: false # see the step above
+          cache: false  # see the step above
           experimental: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # SO tool installs don't hit API rate limits
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # SO tool installs don't hit API rate limits
       # Report only — same `check` task local dev and the pre-commit hook run; we do NOT auto-fix
-      # in CI. On failure, emit a `::error::` pointing the author at `--fix` (see the comment step).
+      # in CI. On failure, emit a `::error::` pointing the author at `--fix` (see the `comment` job).
       - name: Run check
         id: check
         env:
-          SCOPE_INPUT: ${{ inputs.scope }} # 'all'|'pr' on manual dispatch; empty otherwise
+          SCOPE_INPUT: ${{ inputs.scope }}  # 'all'|'pr' on manual dispatch; empty otherwise
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
           REF_NAME: ${{ github.ref_name }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # used by pinact to verify pinned action annotations
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # mise-action keeps its token to its own step; installs during `mise run` need one here
         run: |
           # Every event checks the whole tree: a link in an unchanged file breaks when the file it points to
           # changes, and a changed-files check never reads it. Dispatch can pick --pr.
@@ -77,22 +80,139 @@ jobs:
           if [ "$scope" = "pr" ]; then
             git remote set-head origin "$BASE_REF" >/dev/null 2>&1 || true
           fi
-          mise run check "--$scope" || {
+          rc=0
+          mise run check "--$scope" --github-annotations --sarif "$RUNNER_TEMP/hk.sarif" || rc=$?
+          [ -s "$RUNNER_TEMP/hk.sarif" ] && echo "sarif=1" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -ne 0 ]; then
             echo "::error::Lint & format failed on $REF_NAME — fix locally with 'mise run check --fix --$scope', then push. ('mise run setup' installs the pre-commit hook so this happens on every commit.)"
             exit 1
-          }
-      # One sticky PR comment pointing at `--fix`: post/update it when the check fails,
-      # delete it once the check passes. No inline suggestions — the author runs the fixer.
-      - name: Comment lint status
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+          fi
+      - name: Keep the SARIF for the sarif job
+        if: ${{ !cancelled() && steps.check.outputs.sarif == '1' && !github.event.pull_request.head.repo.fork }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          script: | # zizmor: ignore[template-injection] -- steps.check.outcome is a trusted success/failure value
+          name: hk-sarif
+          path: ${{ runner.temp }}/hk.sarif
+          retention-days: 1
+  # Sends the check's findings to Code Scanning. A separate job, so the job that runs PR code keeps a read-only token.
+  sarif:
+    name: sarif
+    needs: check
+    # Fork PRs get a read-only token, so they keep only the annotations.
+    if: ${{ !cancelled() && needs.check.outputs.sarif == '1' && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download findings
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: hk-sarif
+          path: ${{ runner.temp }}
+
+      - name: Upload to Code Scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/hk.sarif
+          category: hk
+  # Smoke-test the packaged artifact on every PR / schedule so a broken build cannot merge.
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      MISE_LOCKED: '1'  # every install honors mise.lock, also lazy/task tools `mise run` installs later
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Cache downloads, not installs: `--locked` re-checks each download against mise.lock.
+      - name: Cache mise downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/mise/downloads-cas
+          key: mise-cas-${{ runner.os }}-${{ hashFiles('mise.lock') }}
+          restore-keys: mise-cas-${{ runner.os }}-
+      - name: Setup mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca  # v5.6.0
+        with:
+          version: 2026.12.14  # pin mise itself, not just the action
+          install: true
+          cache: false  # see the step above
+          experimental: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build .alfredworkflow
+        run: |
+          set -euo pipefail
+          # Throwaway version stamp; release.yml stamps the real tag on publish.
+          mise run build --version v0.0.0-ci
+          test -f build/alfred-t3-code-v0.0.0-ci.alfredworkflow
+  # The workflow's scripts run on osascript (JXA), so its tests need a macOS runner.
+  test:
+    name: test
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      MISE_LOCKED: '1'  # every install honors mise.lock, also lazy/task tools `mise run` installs later
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Cache downloads, not installs: `--locked` re-checks each download against mise.lock.
+      - name: Cache mise downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/mise/downloads-cas
+          key: mise-cas-${{ runner.os }}-${{ hashFiles('mise.lock') }}
+          restore-keys: mise-cas-${{ runner.os }}-
+      - name: Setup mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca  # v5.6.0
+        with:
+          version: 2026.12.14  # pin mise itself, not just the action
+          install: true
+          cache: false  # see the step above
+          experimental: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test
+        run: mise run test
+  # One sticky PR comment pointing at `--fix`: post/update it when the check fails,
+  # delete it once the check passes. No inline suggestions: the author runs the fixer.
+  comment:
+    name: comment
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment lint status
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
+        env:
+          OUTCOME: ${{ needs.check.outputs.outcome }}
+        with:
+          script: |
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const MARKER = '<!-- mise-lint -->';
             const BOT = 'github-actions[bot]';
-            const failed = '${{ steps.check.outcome }}' === 'failure';
+            const failed = process.env.OUTCOME === 'failure';
 
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
             const existing = comments.find((c) => c.user.login === BOT && (c.body || '').includes(MARKER));
@@ -113,71 +233,3 @@ jobs:
             } else if (existing) {
               await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
             }
-  # Smoke-test the packaged artifact on every PR / schedule so a broken build cannot merge.
-  build:
-    name: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    env:
-      MISE_LOCKED: "1" # every install honors mise.lock, also lazy/task tools `mise run` installs later
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # Cache downloads, not installs: `--locked` re-checks each download against mise.lock.
-      - name: Cache mise downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/mise/downloads-cas
-          key: mise-cas-${{ runner.os }}-${{ hashFiles('mise.lock') }}
-          restore-keys: mise-cas-${{ runner.os }}-
-      - name: Setup mise
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          version: "2026.12.6" # pin mise itself, not just the action
-          install: true
-          cache: false # see the step above
-          experimental: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build .alfredworkflow
-        run: |
-          set -euo pipefail
-          # Throwaway version stamp; release.yml stamps the real tag on publish.
-          mise run build --version v0.0.0-ci
-          test -f build/alfred-t3-code-v0.0.0-ci.alfredworkflow
-  # The workflow's scripts run on osascript (JXA), so its tests need a macOS runner.
-  test:
-    name: test
-    runs-on: macos-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      MISE_LOCKED: "1" # every install honors mise.lock, also lazy/task tools `mise run` installs later
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # Cache downloads, not installs: `--locked` re-checks each download against mise.lock.
-      - name: Cache mise downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/mise/downloads-cas
-          key: mise-cas-${{ runner.os }}-${{ hashFiles('mise.lock') }}
-          restore-keys: mise-cas-${{ runner.os }}-
-      - name: Setup mise
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          version: "2026.12.6" # pin mise itself, not just the action
-          install: true
-          cache: false # see the step above
-          experimental: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Test
-        run: mise run test

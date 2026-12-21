@@ -117,7 +117,7 @@ Effort and fast mode with no model keep the thread's model, or the project's def
 
 <br>
 
-Install [mise](https://mise.jdx.dev), then run `mise run setup` once. It installs the tools and the git hooks.
+Install [mise](https://mise.jdx.dev) (`brew install mise`, or see its [install docs](https://mise.jdx.dev/installing-mise.html)), then run `mise run setup` once. It installs the tools and the git hooks, and checks that `osascript` is there: the workflow and its tests run only on macOS. When the shell says your setup is stale, run it again.
 
 | Command | What it does |
 | --- | --- |
@@ -127,6 +127,8 @@ Install [mise](https://mise.jdx.dev), then run `mise run setup` once. It install
 | `mise run demo:on` | Show the made-up data in Alfred. `demo:off` undoes it. |
 | `mise run build` | Build the `.alfredworkflow`. |
 | `mise run clean` | Remove `build/`. |
+
+`mise tasks` lists every task, and `mise run <task> --help` shows a task's flags. The git hooks come from [hk](https://hk.jdx.dev): a commit lints and formats the staged files, and a push runs the tests and scans the pushed commits for secrets. CI runs the same steps as `mise run check` and `mise run test`.
 
 To work on the installed workflow, link `src/` into Alfred's workflows folder in place of the installed copy. After a T3 Code update, run `/retest` in Claude Code from this repo to test against it and update the versions above. Each PR needs a release label (`major`, `minor`, `patch` or `skip-release`); merging it to `main` releases it. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 

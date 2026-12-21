@@ -19,3 +19,4 @@ __pycache__/
 
 # mise local overrides (never commit)
 mise.local.toml
+mise.local.lock

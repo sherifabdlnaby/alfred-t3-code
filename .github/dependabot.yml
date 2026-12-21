@@ -11,7 +11,7 @@ updates:
       default-days: 7
     groups:
       github-actions:
-        patterns: ["*"]
+        patterns: ['*']
     labels: [auto-update, skip-release]
     commit-message:
-      prefix: "ci"
+      prefix: ci
