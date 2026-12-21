@@ -1,6 +1,6 @@
 # Minimum `mise` version. If not matched, mise guides the user to update.
 # -> Bump when relying on a newly introduced setting.
-min_version = "2026.11.15" # oldest mise that reads mise.lock revision 5, and above the known-vulnerable floor
+min_version = "2026.12.10" # oldest mise that supports everything in this file and .config/mise/tasks/shared.toml
 
 # ── 🛠️ tools ──────────────────────────────────────────────────────────────────
 [tools]
@@ -30,11 +30,21 @@ betterleaks = "1"   # secret scanner
 # pre-commit
 hk = "2" # hk.pkl imports this hk's own modules (hk:/), so a bump needs no hk.pkl edit
 
+# ── 🌳 environment variables ──────────────────────────────────────────────────
+# Alfred passes the workflow's settings to the scripts itself; the tests and demo set T3CODE_HOME and T3_BIN.
+[env]
+
 # ── 📏 vars ───────────────────────────────────────────────────────────────────
 [vars]
-setup_version = "1" # Increment when setup steps change / users must re-run setup.
+# Increment when you update setup steps, or require users to re-run their setup.
+setup_version = "2"
 
 # ── ▶️ tasks ──────────────────────────────────────────────────────────────────
+# The tasks that are the same in every repo are in .config/mise/tasks/shared.toml: dev, dev:down, dev:logs, dev:reset,
+# doctor, doctor:setup, setup:proxy, setup:stamp. `mise tasks` lists them all. This repo has no local services.
+[task_config]
+includes = [".config/mise/tasks"]
+
 [tasks.check]
 description = "Run the repo's linters and formatters on uncommitted changes. CI runs the same steps on the PR"
 alias = ["lint"]
@@ -45,55 +55,64 @@ usage = '''
     flag "--fail-fast"        help="stop at the first failing step (default: run all, report every failure)"
     flag "--step <step>"      var=#true help="run only these step(s)"
     flag "--skip-step <step>" var=#true help="skip these step(s)"
+    flag "--sarif <path>"     help="also write the findings as SARIF (e.g. for GitHub code scanning)"
+    flag "--github-annotations" help="print each finding as a GitHub Actions annotation (CI)"
     complete "step" run="hk check --plan --all --json --no-progress 2>/dev/null | jq -r '.steps[].name'"
 '''
 run = '''
 ff=${usage_fail_fast:+--fail-fast}; ff=${ff:---no-fail-fast}   # default to running every step
 hk check $ff ${usage_fix:+--fix} ${usage_all:+--all} ${usage_pr:+--pr} \
   ${usage_step:+$(printf -- '--step %s ' $usage_step)} \
-  ${usage_skip_step:+$(printf -- '--skip-step %s ' $usage_skip_step)}
+  ${usage_skip_step:+$(printf -- '--skip-step %s ' $usage_skip_step)} \
+  ${usage_sarif:+--sarif "$usage_sarif"} ${usage_github_annotations:+--github-annotations}
 '''
 
 [tasks.test]
 description = "Run the tests against a made-up T3 Code install (tests/demo.py), never your real one (macOS: needs osascript)"
+# in `mise run lint ::: test`, test after lint; alone, test runs only the tests
+wait_for = ["lint"]
 run = "python -m unittest discover -s tests"
 
 [tasks.bench]
 description = "Time the t3 keyword and the window with and without the cache, on demo data and on your real T3 Code"
 run = ".config/mise/tasks/bench"
 
-[tasks.setup]
-description = "Check prerequisites, install tools and git hooks. Re-run when the shell says setup is stale"
-depends_post = ["setup:stamp"]
-# stop early on a missing prerequisite (see [doctor.checks])
-run = "mise doctor project && mise install"
+[tasks.setup] # one-time, idempotent bootstrap; the shell nags until it ran
+description = "One-time, idempotent project bootstrap: install tools and git hooks, then check the result. Re-run when the shell says setup is stale"
+# in order; a failed step stops the rest, so a broken setup gets no stamp
+run = [
+  "mise install",
+  "mise doctor project",    # the slow checks (see [doctor.checks])
+  { task = "setup:stamp" },
+]
 
-[tasks."setup:stamp"] # write the version of the last run setup to .config/mise/setup
-hide = true
-quiet = true
-run = 'printf %s "{{vars.setup_version}}" > .config/mise/setup && echo "✅ Setup v{{vars.setup_version}} stamped"'
+# ── 🧩 daemons (local services) ───────────────────────────────────────────────
+# None: Alfred runs the workflow's scripts on demand, and the tests use the made-up T3 Code in tests/demo.py.
 
 # ── 🪝 hooks ──────────────────────────────────────────────────────────────────
 [hooks]
 # plain shell: a `mise run` here installs missing tools on every `cd`
-enter = '[ "$(cat "{{config_root}}/.config/mise/setup" 2>/dev/null)" = "{{vars.setup_version}}" ] || echo "⚠️  Your setup is stale, run: mise run setup" >&2'
+enter = '[ "$(cat "{{config_root}}/.config/mise/setup" 2>/dev/null)" = "$(mise config get -f "{{config_root}}" vars.setup_version)" ] || echo "⚠️  Your setup is stale, run: mise run setup" >&2'
 # canonical hook install: runs after every `mise install`, idempotent
 postinstall = "hk install --mise"
 
 # ── 🩺 doctor checks ──────────────────────────────────────────────────────────
-# Prerequisites mise can't install. `mise doctor project` runs them; setup runs it first.
-# [doctor.checks.example]
-# description = "What must be true"
-# run = "some-probe >/dev/null 2>&1"
-# hint = "How to fix it, then re-run: mise run setup"
+# The slow checks: what mise can't install or repair, and what proves the setup. `mise doctor project` runs them, and
+# setup runs it before the stamp.
+[doctor.checks.osascript]
+description = "osascript runs the workflow's scripts and the tests (macOS only)"
+run = "command -v osascript >/dev/null 2>&1"
+hint = "The workflow and its tests run only on macOS. On another OS, mise run check still works."
 
 # ── ⚙️ settings ───────────────────────────────────────────────────────────────
 [settings]
-lockfile = true # write/commit mise.lock — REQUIRED before any pin resolves reproducibly
+lockfile = true # keep mise.lock updated; create it once with `mise lock`, commit it
 # add windows-x64 or linux-x64-musl only when the project runs there
 lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
-minimum_release_age = "7d"                                       # ignore releases <7d old (supply-chain cooldown)
-disable_backends = ["asdf", "vfox"]                              # resolve only via verified backends
+# ignore releases <7d old (supply-chain cooldown)
+minimum_release_age = "7d"
+# resolve only via verified backends; drop "vfox" if you need a vfox-only tool
+disable_backends = ["asdf", "vfox"]
 
 # Use `gh` token to overcome github limits, fallback to gcm if gh is not working.
 github.gh_cli_tokens = true

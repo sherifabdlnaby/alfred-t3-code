@@ -17,19 +17,17 @@ local function withFlag(spec: CommandSpec, bin: String, flag: String): CommandSp
 }
 
 // Gates by moment; each step lives in exactly one tier, hooks below only compose tiers.
-// `check` mounts the union: the repo's full contract and the only hook CI runs.
+// `check` mounts the lint union: every lint gate, and the only hook CI runs. Tests stay out (testGates).
 
 // Commit gates: run on every commit. File-scoped, fast, auto-fixable.
 local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   // A typo in hk.pkl leaves a step that checks nothing and passes.
-  ["hk-validate"] {
-    glob = ".config/hk.pkl"
-    check = "hk validate --deny-warnings"
-  }
+  ["hk-validate"] = Builtins.hk_validate
   // A [tools] change without `mise lock` fails here, not later at a locked install in CI.
   ["mise-lock"] {
     glob = List("mise.toml", "mise.lock")
-    check = "mise lock --check"
+    // stdout is one line per tool and platform, which pushes the error and its hint out of view
+    check = "mise lock --check >/dev/null"
   }
 
   // Shell scripts: the workflow's run.sh and the mise file tasks.
@@ -58,17 +56,16 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   // GitHub Actions
   ["jactionlint"] = Builtins.jactionlint
   ["zizmor"] = Builtins.zizmor
-  // pinact resolves Action tags to SHAs via the GitHub API, so it needs a token or it hits the
-  // anonymous rate limit. Prefer $GITHUB_TOKEN (CI injects it); locally fall back to the dev's `gh`
-  // login. gh missing/not-logged-in -> empty token, so pinact runs unauthenticated (rate-limited)
-  // instead of failing the commit. hk `env` values are static, so a `sh -c` prefix resolves the token
-  // at run time and `exec`s the builtin's own argv unchanged.
+  // --verify-comment makes one GitHub API call per pin, and the anonymous limit blocks commits. With
+  // $GITHUB_TOKEN (CI sets it) the builtin runs as it is; without it, pinact checks only that each action
+  // is pinned to a SHA (--no-api, which refuses --verify-comment). To pin a new action locally:
+  // GITHUB_TOKEN=<token> mise run check --fix
   ["pinact"] = (Builtins.pinact) {
     prefix =
       List(
         "sh",
         "-c",
-        #"PINACT_GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}" exec "$@""#,
+        #"[ -n "${GITHUB_TOKEN:-}" ] && exec "$@"; for a; do shift; [ "$a" = --verify-comment ] || set -- "$@" "$a"; done; exec "$@" --no-api --fix=false"#,
         "sh",
       )
   }
@@ -87,11 +84,17 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
 
 // Push gates: run before a push. Slower or branch-scoped checks that would drag the commit loop.
 // Logic lives in mise tasks (runnable standalone, identical in CI); steps here only route to them.
-local pushGates: Mapping<String, Step> = new Mapping<String, Step> {
-// ["test"] { check = "mise run test" }
+local pushGates: Mapping<String, Step> = new Mapping<String, Step> {}
+
+// Test gates: run before a push. Tests are not lint, so they stay out of `check`; CI runs `mise run test` itself.
+local testGates: Mapping<String, Step> = new Mapping<String, Step> {
+  ["test"] { check = "mise run test" }
 }
 
 exclude = commonIgnores
+
+// pre-commit fix steps run in parallel: re-run a check whose file a later fixer rewrote.
+recheck_after_fix = true
 
 hooks {
   // `hk check` / `mise run check`: the union, everything this repo enforces, and the only
@@ -112,10 +115,13 @@ hooks {
     steps = commitGates
   }
 
-  // `git push`: push gates only (every commit already passed the commit gates). Best-effort
-  // locally (`--no-verify` skips); CI's union run is the authoritative gate.
+  // `git push`: push gates and tests (every commit already passed the commit gates). Best-effort
+  // locally (`--no-verify` skips); CI is the authoritative gate.
   ["pre-push"] {
-    steps = pushGates
+    steps {
+      ...pushGates
+      ...testGates
+    }
   }
 
   // Commit message ({{commit_msg_file}}): no-op.
