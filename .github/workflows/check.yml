@@ -55,7 +55,7 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: "2026.12.10" # pin mise itself, not just the action
+          version: "2026.12.14" # pin mise itself, not just the action
           install: true
           cache: false # see the step above
           experimental: true
@@ -69,7 +69,7 @@ jobs:
           SCOPE_INPUT: ${{ inputs.scope }} # 'all'|'pr' on manual dispatch; empty otherwise
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
           REF_NAME: ${{ github.ref_name }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # used by pinact to verify pinned action annotations
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # mise-action keeps its token to its own step; installs during `mise run` need one here
         run: |
           # Every event checks the whole tree: a link in an unchanged file breaks when the file it points to
           # changes, and a changed-files check never reads it. Dispatch can pick --pr.
@@ -107,7 +107,7 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: "2026.12.10" # pin mise itself, not just the action
+          version: "2026.12.14" # pin mise itself, not just the action
           install: true
           cache: false # see the step above
           experimental: true
@@ -143,7 +143,7 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: "2026.12.10" # pin mise itself, not just the action
+          version: "2026.12.14" # pin mise itself, not just the action
           install: true
           cache: false # see the step above
           experimental: true

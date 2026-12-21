@@ -53,25 +53,14 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["yamllint"] = (Builtins.yamllint) { env { ["YAMLLINT_CONFIG_FILE"] = ".config/yamllint.yml" } }
   ["yamlfmt"] = Builtins.yamlfmt
 
-  // GitHub Actions
-  ["jactionlint"] = Builtins.jactionlint
-  ["zizmor"] = Builtins.zizmor
-  // --verify-comment makes one GitHub API call per pin, and the anonymous limit blocks commits. With
-  // $GITHUB_TOKEN (CI sets it) the builtin runs as it is; without it, pinact checks only that each action
-  // is pinned to a SHA (--no-api, which refuses --verify-comment). To pin a new action locally:
-  // GITHUB_TOKEN=<token> mise run check --fix
-  ["pinact"] = (Builtins.pinact) {
-    prefix =
-      List(
-        "sh",
-        "-c",
-        #"[ -n "${GITHUB_TOKEN:-}" ] && exec "$@"; for a; do shift; [ "$a" = --verify-comment ] || set -- "$@" "$a"; done; exec "$@" --no-api --fix=false"#,
-        "sh",
-      )
-  }
+  // GitHub Actions: lint (shellcheck for `run:` blocks), security audit, and SHA pins
+  ["arbitre"] = Builtins.arbitre
 
-  // Secrets & spelling. betterleaks never auto-discovers its config; only the env var loads it.
-  ["betterleaks"] = (Builtins.betterleaks) { env { ["BETTERLEAKS_CONFIG"] = ".config/betterleaks.toml" } }
+  // Secrets & spelling. betterleaks never auto-discovers its config.
+  ["betterleaks"] = (Builtins.betterleaks) {
+    version = "1"
+    config = ".config/betterleaks.toml"
+  }
   ["typos"] = (Builtins.typos) {
     check_diff = withFlag(Builtins.typos.check_diff, "typos", "--config=.config/typos.toml")
     fix = withFlag(Builtins.typos.fix, "typos", "--config=.config/typos.toml")

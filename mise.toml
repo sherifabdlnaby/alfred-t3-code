@@ -1,6 +1,6 @@
 # Minimum `mise` version. If not matched, mise guides the user to update.
 # -> Bump when relying on a newly introduced setting.
-min_version = "2026.12.10" # oldest mise that supports everything in this file and .config/mise/tasks/shared.toml
+min_version = "2026.12.14" # oldest mise that supports everything in this file and .config/mise/tasks/shared.toml
 
 # ── 🛠️ tools ──────────────────────────────────────────────────────────────────
 [tools]
@@ -21,10 +21,8 @@ yamllint = "1"      # YAML structural lint
 typos = "1"         # spell-check
 lychee = "0.24"     # link checker
 rumdl = "0.3"       # Markdown lint + format
-shellcheck = "0.11" # run.sh, file tasks; jactionlint lints workflow `run:` blocks with it
-jactionlint = "2"   # GitHub Actions lint (maintained actionlint fork)
-zizmor = "1"        # GitHub Actions security
-pinact = "5"        # GitHub Actions pin SHAs
+shellcheck = "0.11" # run.sh, file tasks; arbitre lints workflow `run:` blocks with it
+arbitre = "3"       # GitHub Actions: lint, security audit, SHA pins
 betterleaks = "1"   # secret scanner
 
 # pre-commit
@@ -85,6 +83,12 @@ run = [
   "mise doctor project",    # the slow checks (see [doctor.checks])
   { task = "setup:stamp" },
 ]
+
+# replaces the shared dev, which starts [daemons]: this repo has none, so dev only checks the setup
+[tasks.dev]
+description = "Check that this checkout is set up (this repo runs no local services)"
+depends = ["doctor"]
+run = 'echo "✅ Set up. This repo runs no local services."'
 
 # ── 🧩 daemons (local services) ───────────────────────────────────────────────
 # None: Alfred runs the workflow's scripts on demand, and the tests use the made-up T3 Code in tests/demo.py.
