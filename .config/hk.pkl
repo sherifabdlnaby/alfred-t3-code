@@ -53,10 +53,10 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["yamllint"] = (Builtins.yamllint) { env { ["YAMLLINT_CONFIG_FILE"] = ".config/yamllint.yml" } }
   ["yamlfmt"] = Builtins.yamlfmt
 
-  // GitHub Actions: lint (shellcheck for `run:` blocks), security audit, and SHA pins
+  // GitHub Actions
   ["arbitre"] = Builtins.arbitre
 
-  // Secrets & spelling. betterleaks never auto-discovers its config.
+  // Secrets & spelling
   ["betterleaks"] = (Builtins.betterleaks) {
     version = "1"
     config = ".config/betterleaks.toml"

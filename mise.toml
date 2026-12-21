@@ -75,7 +75,7 @@ run = "python -m unittest discover -s tests"
 description = "Time the t3 keyword and the window with and without the cache, on demo data and on your real T3 Code"
 run = ".config/mise/tasks/bench"
 
-[tasks.setup] # one-time, idempotent bootstrap; the shell nags until it ran
+[tasks.setup]
 description = "One-time, idempotent project bootstrap: install tools and git hooks, then check the result. Re-run when the shell says setup is stale"
 # in order; a failed step stops the rest, so a broken setup gets no stamp
 run = [
