@@ -77,7 +77,11 @@ local pushGates: Mapping<String, Step> = new Mapping<String, Step> {}
 
 // Test gates: run before a push. Tests are not lint, so they stay out of `check`; CI runs `mise run test` itself.
 local testGates: Mapping<String, Step> = new Mapping<String, Step> {
-  ["test"] { check = "mise run test" }
+  // the hook's GIT_DIR would point the tests' demo repos at this repo
+  ["test"] {
+    check = "mise run test"
+    clean_git_env = true
+  }
 }
 
 exclude = commonIgnores
