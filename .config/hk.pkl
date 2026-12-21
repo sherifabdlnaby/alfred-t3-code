@@ -57,10 +57,7 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   ["arbitre"] = Builtins.arbitre
 
   // Secrets & spelling
-  ["betterleaks"] = (Builtins.betterleaks) {
-    version = "1"
-    config = ".config/betterleaks.toml"
-  }
+  ["betterleaks"] = (Builtins.betterleaks) { config = ".config/betterleaks.toml" }
   ["typos"] = (Builtins.typos) {
     check_diff = withFlag(Builtins.typos.check_diff, "typos", "--config=.config/typos.toml")
     fix = withFlag(Builtins.typos.fix, "typos", "--config=.config/typos.toml")
