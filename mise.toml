@@ -22,6 +22,7 @@ typos = "1"         # spell-check
 lychee = "0.24"     # link checker
 rumdl = "0.3"       # Markdown lint + format
 shellcheck = "0.11" # run.sh, file tasks; arbitre lints workflow `run:` blocks with it
+shfmt = "3"         # the shfmt step of hk.pkl
 arbitre = "3"       # GitHub Actions: lint, security audit, SHA pins
 betterleaks = "2"   # secret scanner
 

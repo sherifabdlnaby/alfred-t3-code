@@ -32,6 +32,7 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
 
   // Shell scripts: the workflow's run.sh and the mise file tasks.
   ["shellcheck"] = Builtins.shellcheck
+  ["shfmt"] = Builtins.shfmt
 
   // Generic file hygiene
   ["newlines"] = Builtins.newlines
