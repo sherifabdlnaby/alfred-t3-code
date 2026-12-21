@@ -11,20 +11,19 @@ python = "3.13" # runs tests/ (standard library only)
 # benchmarks
 hyperfine = "2"
 
-# installs yamllint from its Python dependency lock (.mise/locks)
-uv = "0.13"
+# the `check` task's step completion
+jq = "1"
 
 # linters & formatters
-taplo = "0.10"      # TOML lint + format
-yamlfmt = "0.21"    # YAML format
-yamllint = "1"      # YAML structural lint
-typos = "1"         # spell-check
-lychee = "0.24"     # link checker
-rumdl = "0.3"       # Markdown lint + format
-shellcheck = "0.11" # run.sh, file tasks; arbitre lints workflow `run:` blocks with it
-shfmt = "3"         # the shfmt step of hk.pkl
-arbitre = "3"       # GitHub Actions: lint, security audit, SHA pins
-betterleaks = "2"   # secret scanner
+taplo = "0.10"                 # TOML lint + format
+"aqua:owenlamont/ryl" = "0.26" # YAML lint + format
+typos = "1"                    # spell-check
+lychee = "0.24"                # link checker
+rumdl = "0.3"                  # Markdown lint + format
+shellcheck = "0.11"            # run.sh, file tasks; arbitre lints workflow `run:` blocks with it
+shfmt = "3"                    # formats run.sh and the file tasks
+arbitre = "3"                  # GitHub Actions: lint, security audit, SHA pins
+betterleaks = "2"              # secret scanner
 
 # pre-commit
 hk = "2" # hk.pkl imports this hk's own modules (hk:/), so a bump needs no hk.pkl edit

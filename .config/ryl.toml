@@ -1,0 +1,5 @@
+# ryl config: structural rules only (ryl format owns style).
+[lint.rules]
+anchors = "enable"
+indentation = "enable"
+key-duplicates = "enable"

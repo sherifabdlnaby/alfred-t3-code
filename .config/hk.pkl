@@ -51,8 +51,8 @@ local commitGates: Mapping<String, Step> = new Mapping<String, Step> {
   // Config-file formats
   ["mise"] = Builtins.mise
   ["taplo"] = Builtins.taplo
-  ["yamllint"] = (Builtins.yamllint) { env { ["YAMLLINT_CONFIG_FILE"] = ".config/yamllint.yml" } }
-  ["yamlfmt"] = Builtins.yamlfmt
+  ["ryl"] = Builtins.ryl
+  ["ryl_format"] = Builtins.ryl_format
 
   // GitHub Actions
   ["arbitre"] = Builtins.arbitre
