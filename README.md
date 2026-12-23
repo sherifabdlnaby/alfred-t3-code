@@ -1,5 +1,7 @@
 # T3 Code Alfred Workflow
 
+<img src="src/icon.png" width="128" alt="alfred-t3-code icon">
+
 Start [T3 Code](https://t3.codes) threads and reply to them from Alfred, without leaving what you are doing.
 
 <p align="center">
